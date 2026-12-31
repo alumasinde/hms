@@ -257,7 +257,7 @@ $rxBadge = ['pending' => 'badge-warning', 'partial' => 'badge-info', 'dispensed'
                     <?php else: ?>
                         <table class="tbl">
                             <thead>
-                                <tr><th>Date</th><th>Type</th><th>Doctor</th><th>Complaint / diagnosis</th><th>Status</th><th></th></tr>
+                                <tr><th>Date</th><th>Type</th><th>Doctor</th><th>Status</th><th></th></tr>
                             </thead>
                             <tbody>
                                 <?php foreach ($patient->visits as $v): ?>
@@ -265,16 +265,42 @@ $rxBadge = ['pending' => 'badge-warning', 'partial' => 'badge-info', 'dispensed'
                                     <td class="nowrap"><?php echo date('d M Y', strtotime($v->visit_date)); ?></td>
                                     <td><?php echo strtoupper($v->visit_type ?? 'opd'); ?></td>
                                     <td><?php echo htmlspecialchars($v->doctor_name ?? '-'); ?></td>
-                                    <td class="muted">
-                                        <?php echo htmlspecialchars($v->complaint ?? ''); ?>
-                                        <?php echo !empty($v->diagnosis) ? '<br><span class="dx">' . htmlspecialchars($v->diagnosis) . '</span>' : ''; ?>
-                                    </td>
                                     <td><span class="badge <?php echo $visitStatusBadge[$v->status] ?? 'badge-info'; ?>"><?php echo ucfirst($v->status ?? '-'); ?></span></td>
-                                    <td class="act"><a href="<?php echo BASE_URL; ?>visit/views/<?php echo $v->id; ?>" class="lnk">Open <i class="fas fa-arrow-right"></i></a></td>
+                                    <td class="act">
+                                        <button type="button" class="icon-btn" title="View summary" onclick="showVisit(<?php echo $v->id; ?>)"><i class="fas fa-eye"></i></button>
+                                        <a href="<?php echo BASE_URL; ?>visit/views/<?php echo $v->id; ?>" class="lnk">Open <i class="fas fa-arrow-right"></i></a>
+                                    </td>
                                 </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
+                        <script type="application/json" id="visits-data"><?php
+                            $vdata = array_map(function ($v) {
+                                return [
+                                    'id'         => (int)$v->id,
+                                    'date'       => date('d M Y', strtotime($v->visit_date)),
+                                    'type'       => strtoupper($v->visit_type ?? 'opd'),
+                                    'doctor'     => $v->doctor_name ?? '-',
+                                    'status'     => ucfirst($v->status ?? '-'),
+                                    'status_cls' => $visitStatusBadge[$v->status] ?? 'badge-info',
+                                    'complaint'  => $v->complaint ?? '',
+                                    'diagnosis'  => $v->diagnosis ?? '',
+                                    'notes'      => $v->notes ?? '',
+                                    'triage'     => $v->triage_category ?? '',
+                                    'vitals'     => array_filter([
+                                        'Temp'   => $v->temperature_c ? $v->temperature_c . ' °C' : null,
+                                        'BP'     => $v->bp_systolic ? $v->bp_systolic . '/' . $v->bp_diastolic . ' mmHg' : null,
+                                        'Pulse'  => $v->pulse_bpm ? $v->pulse_bpm . ' bpm' : null,
+                                        'Resp'   => $v->resp_rate ? $v->resp_rate . ' /min' : null,
+                                        'SpO2'   => $v->spo2 ? $v->spo2 . ' %' : null,
+                                        'Weight' => $v->weight_kg ? $v->weight_kg . ' kg' : null,
+                                        'Height' => $v->height_cm ? $v->height_cm . ' cm' : null,
+                                    ]),
+                                    'url' => BASE_URL . 'visit/views/' . $v->id,
+                                ];
+                            }, $patient->visits);
+                            echo json_encode($vdata, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+                        ?></script>
                     <?php endif; ?>
                 </div>
             </div>
@@ -310,6 +336,90 @@ $rxBadge = ['pending' => 'badge-warning', 'partial' => 'badge-info', 'dispensed'
         </div>
     </div>
 </div>
+
+<!-- Visit summary modal -->
+<div id="visit-modal" class="vm-overlay" hidden>
+    <div class="vm" role="dialog" aria-modal="true">
+        <div class="vm-head">
+            <div>
+                <h3 id="vm-title">Visit</h3>
+                <div class="vm-sub" id="vm-sub"></div>
+            </div>
+            <button type="button" class="vm-close" onclick="closeVisit()" aria-label="Close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="vm-body">
+            <div id="vm-vitals" class="vm-vitals"></div>
+            <div class="vm-block" id="vm-complaint-wrap"><h4>Presenting complaint</h4><p id="vm-complaint"></p></div>
+            <div class="vm-block" id="vm-diagnosis-wrap"><h4>Diagnosis</h4><p id="vm-diagnosis" class="dx-text"></p></div>
+            <div class="vm-block" id="vm-notes-wrap"><h4>Notes</h4><p id="vm-notes"></p></div>
+        </div>
+        <div class="vm-foot">
+            <a href="#" id="vm-open" class="pbtn"><i class="fas fa-external-link-alt"></i> Open full visit</a>
+        </div>
+    </div>
+</div>
+
+<script>
+var VISITS = (function () {
+    var el = document.getElementById('visits-data');
+    if (!el) return {};
+    var out = {};
+    JSON.parse(el.textContent).forEach(function (v) { out[v.id] = v; });
+    return out;
+})();
+
+function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s || '';
+    return d.innerHTML;
+}
+
+function showVisit(id) {
+    var v = VISITS[id];
+    if (!v) return;
+    document.getElementById('vm-title').textContent = 'Visit #' + v.id + ' — ' + v.date;
+    var sub = '<span class="badge badge-info">' + esc(v.type) + '</span> ' +
+              '<span class="badge ' + v.status_cls + '">' + esc(v.status) + '</span> ' +
+              '<i class="fas fa-user-md"></i> ' + esc(v.doctor) +
+              (v.triage ? ' <span class="chip">triage: ' + esc(v.triage) + '</span>' : '');
+    document.getElementById('vm-sub').innerHTML = sub;
+
+    var vit = document.getElementById('vm-vitals');
+    var keys = Object.keys(v.vitals || {});
+    if (keys.length) {
+        vit.innerHTML = keys.map(function (k) {
+            return '<span class="vm-vital"><em>' + esc(k) + '</em>' + esc(v.vitals[k]) + '</span>';
+        }).join('');
+        vit.style.display = '';
+    } else {
+        vit.style.display = 'none';
+    }
+
+    [['complaint', 'vm-complaint'], ['diagnosis', 'vm-diagnosis'], ['notes', 'vm-notes']].forEach(function (p) {
+        var wrap = document.getElementById(p[1] + '-wrap');
+        if (v[p[0]]) {
+            document.getElementById(p[1]).textContent = v[p[0]];
+            wrap.style.display = '';
+        } else {
+            wrap.style.display = 'none';
+        }
+    });
+
+    document.getElementById('vm-open').href = v.url;
+    document.getElementById('visit-modal').hidden = false;
+}
+
+function closeVisit() {
+    document.getElementById('visit-modal').hidden = true;
+}
+
+document.getElementById('visit-modal').addEventListener('click', function (e) {
+    if (e.target === this) closeVisit();
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeVisit();
+});
+</script>
 
 <style>
 .pv { max-width: 1200px; margin: 0 auto; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif; }
@@ -386,4 +496,26 @@ $rxBadge = ['pending' => 'badge-warning', 'partial' => 'badge-info', 'dispensed'
 .ext-divider { border: none; border-top: 1px solid #e9ecef; margin: 8px 16px; }
 .pv-empty { color: #6c757d; font-size: 13px; }
 .muted { color: #6c757d; font-size: 12px; }
+
+/* visit summary modal */
+.icon-btn { background: #eaf2fb; color: #1c5a9e; border: none; border-radius: 6px; width: 26px; height: 26px; cursor: pointer; font-size: 12px; margin-right: 6px; }
+.icon-btn:hover { background: #d6e7f8; }
+.vm-overlay { position: fixed; inset: 0; background: rgba(15,23,32,.45); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.vm-overlay[hidden] { display: none; }
+.vm { background: #fff; border-radius: 12px; width: 520px; max-width: 100%; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,.25); animation: vmIn .18s ease-out; }
+@keyframes vmIn { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.vm-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 18px; border-bottom: 1px solid #eef1f3; }
+.vm-head h3 { margin: 0 0 6px; font-size: 16px; color: #1e2b37; }
+.vm-sub { font-size: 12px; color: #6c757d; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vm-close { background: none; border: none; font-size: 16px; color: #6c757d; cursor: pointer; padding: 4px; }
+.vm-close:hover { color: #1e2b37; }
+.vm-body { padding: 14px 18px; overflow-y: auto; font-size: 13px; }
+.vm-vitals { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.vm-vital { background: #f0f7ff; border: 1px solid #cfe3f8; border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #1c5a9e; }
+.vm-vital em { font-style: normal; font-weight: 400; color: #6c757d; margin-right: 5px; }
+.vm-block { margin-bottom: 12px; }
+.vm-block h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: #6c757d; }
+.vm-block p { margin: 0; color: #1e2b37; white-space: pre-wrap; }
+.vm-block .dx-text { color: #0066cc; font-weight: 600; }
+.vm-foot { padding: 12px 18px; border-top: 1px solid #eef1f3; display: flex; justify-content: flex-end; }
 </style>
