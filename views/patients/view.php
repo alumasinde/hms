@@ -1,245 +1,93 @@
 <!-- views/patient/view.php -->
-<div class="patient-view-container">
-    <!-- Page header -->
-    <div class="page-header">
-        <div>
-            <h1>Patient details</h1>
-            <p class="subtitle">View patient details <?php echo htmlspecialchars($patient->name); ?></p>
-        </div>
-
-        <div class="header-actions">
-            <div class="header-date">
-                <i class="fas fa-calendar-alt"></i>
-                <span><?php echo date('Y-m-d'); ?></span>
-            </div>
-
-            <div class="action-buttons-group">
-                <a href="<?php echo BASE_URL; ?>patient/list" class="btn-back">
-                    <i class="fas fa-arrow-right"></i> Back
-                </a>
-
-                <?php if (Auth::can('create_patient')): ?>
-                    <a href="<?php echo BASE_URL; ?>patient/edit/<?php echo $patient->id; ?>" class="btn-edit">
-                        <i class="fas fa-edit"></i> Edit
-                    </a>
-                <?php endif; ?>
-
-                <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
-                    <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $patient->id; ?>" class="btn-prescription">
-                        <i class="fas fa-prescription"></i> Create prescription
-                    </a>
-                <?php endif; ?>
-                <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
-                    <a href="<?php echo BASE_URL; ?>visit/create?patient_id=<?php echo $patient->id; ?>" class="btn-visit">
-                        <i class="fas fa-notes-medical"></i> Record visit
-                    </a>
-                <?php endif; ?>
+<?php
+$canEdit = Auth::can('create_patient') || Auth::can('create_visit');
+$age = null;
+if ($patient->birth_date) {
+    $age = (new DateTime($patient->birth_date))->diff(new DateTime())->y;
+}
+$visitStatusBadge = [
+    'waiting' => 'badge-warning', 'in-consultation' => 'badge-primary', 'in-lab' => 'badge-info',
+    'in-pharmacy' => 'badge-info', 'completed' => 'badge-success', 'cancelled' => 'badge-danger'
+];
+$rxBadge = ['pending' => 'badge-warning', 'partial' => 'badge-info', 'dispensed' => 'badge-success', 'cancelled' => 'badge-danger'];
+?>
+<div class="pv">
+    <!-- Header -->
+    <div class="pv-head">
+        <div class="pv-id">
+            <h1><?php echo htmlspecialchars($patient->name); ?></h1>
+            <div class="pv-chips">
+                <span class="chip"><i class="fas fa-hashtag"></i><?php echo htmlspecialchars($patient->patient_no ?? '-'); ?></span>
+                <?php if ($patient->gender): ?><span class="chip"><?php echo ucfirst($patient->gender); ?></span><?php endif; ?>
+                <?php if ($age !== null): ?><span class="chip"><?php echo $age; ?> yrs</span><?php endif; ?>
+                <?php if ($patient->blood_type): ?><span class="chip"><?php echo $patient->blood_type; ?></span><?php endif; ?>
+                <span class="chip muted-chip"><?php echo $patient->visits_count ?? 0; ?> visits · last <?php echo $patient->last_visit ? time_elapsed_string($patient->last_visit) : '-'; ?> · reg <?php echo date('d M Y', strtotime($patient->created_at)); ?></span>
             </div>
         </div>
-    </div>
-
-    <!-- Patient stats cards -->
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-icon blue">
-                <i class="fas fa-calendar-check"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo $patient->visits_count ?? 0; ?></h3>
-                <p>Visit count</p>
-            </div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-icon green">
-                <i class="fas fa-clock"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo $patient->last_visit ? time_elapsed_string($patient->last_visit) : '-'; ?></h3>
-                <p>Last visit</p>
-            </div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-icon orange">
-                <i class="fas fa-calendar-plus"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo date('Y-m-d', strtotime($patient->created_at)); ?></h3>
-                <p>Registration date</p>
-            </div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-icon purple">
-                <i class="fas fa-<?php echo $patient->gender == 'male' ? 'mars' : 'venus'; ?>"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo $patient->gender == 'male' ? 'Male' : ($patient->gender == 'female' ? 'Female' : '-'); ?></h3>
-                <p>Gender</p>
-            </div>
+        <div class="pv-actions">
+            <a href="<?php echo BASE_URL; ?>patient/list" class="pbtn ghost"><i class="fas fa-arrow-left"></i> Back</a>
+            <?php if (Auth::can('create_patient')): ?>
+                <a href="<?php echo BASE_URL; ?>patient/edit/<?php echo $patient->id; ?>" class="pbtn"><i class="fas fa-edit"></i> Edit</a>
+            <?php endif; ?>
+            <?php if (Auth::can('create_visit')): ?>
+                <a href="<?php echo BASE_URL; ?>visit/create?patient_id=<?php echo $patient->id; ?>" class="pbtn"><i class="fas fa-notes-medical"></i> Record visit</a>
+            <?php endif; ?>
+            <?php if (Auth::can('create_prescription')): ?>
+                <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $patient->id; ?>" class="pbtn"><i class="fas fa-prescription"></i> Prescription</a>
+            <?php endif; ?>
         </div>
     </div>
 
-    <!-- Patient info card -->
-    <div class="card">
-        <div class="card-header">
-            <h3><i class="fas fa-user-circle"></i> Personal information</h3>
-        </div>
-        <div class="card-body">
-            <div class="info-grid">
-                <!-- Name -->
-                <div class="info-item">
-                    <div class="info-label">
-                        <i class="fas fa-user"></i>
-                        <span>Full name</span>
-                    </div>
-                    <div class="info-value"><?php echo htmlspecialchars($patient->name); ?></div>
-                </div>
-
-                <!-- Patient number -->
-                <div class="info-item">
-                    <div class="info-label">
-                        <i class="fas fa-hashtag"></i>
-                        <span>Patient no.</span>
-                    </div>
-                    <div class="info-value"><?php echo htmlspecialchars($patient->patient_no ?? '-'); ?></div>
-                </div>
-
-                <!-- ID number -->
-                <div class="info-item">
-                    <div class="info-label">
-                        <i class="fas fa-id-card"></i>
-                        <span>ID number</span>
-                    </div>
-                    <div class="info-value"><?php echo htmlspecialchars($patient->national_id ?? '-'); ?></div>
-                </div>
-
-                <!-- Date of birth -->
-                <div class="info-item">
-                    <div class="info-label">
-                        <i class="fas fa-birthday-cake"></i>
-                        <span>Date of birth</span>
-                    </div>
-                    <div class="info-value">
-                        <?php
-                        if ($patient->birth_date) {
-                            $birthDate = new DateTime($patient->birth_date);
-                            $today = new DateTime();
-                            $age = $birthDate->diff($today)->y;
-                            echo date('Y-m-d', strtotime($patient->birth_date)) . " (Age: $age years)";
-                        } else {
-                            echo '-';
-                        }
-                        ?>
-                    </div>
-                </div>
-
-                <div class="info-item">
-                    <div class="info-label">
-                        <i class="fas fa-birthday-cake"></i>
-                        <span> Blood type </span>
-                    </div>
-                    <div class="info-value">
-                        <?php
-                        $bloodTypes = [
-                            'A+' => 'A+',
-                            'A-' => 'A-',
-                            'B+' => 'B+',
-                            'B-' => 'B-',
-                            'AB+' => 'AB+',
-                            'AB-' => 'AB-',
-                            'O+' => 'O+',
-                            'O-' => 'O-'
-                        ];
-                        echo $bloodTypes[$patient->blood_type] ?? '-';
-                        ?>
-                    </div>
-                </div>
-
-                <!-- Phone -->
-                <div class="info-item">
-                    <div class="info-label">
-                        <i class="fas fa-phone"></i>
-                        <span>Phone number</span>
-                    </div>
-                    <div class="info-value">
-                        <?php if ($patient->phone): ?>
-                            <a href="tel:<?php echo $patient->phone; ?>" class="phone-link">
-                                <?php echo $patient->phone; ?>
-                            </a>
-                        <?php else: ?>
-                            -
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <!-- Email (if available) -->
-                <?php if (isset($patient->email)): ?>
-                    <div class="info-item">
-                        <div class="info-label">
-                            <i class="fas fa-envelope"></i>
-                            <span>Email</span>
-                        </div>
-                        <div class="info-value">
-                            <a href="mailto:<?php echo $patient->email; ?>"><?php echo $patient->email; ?></a>
-                        </div>
-                    </div>
-                <?php endif; ?>
-
-                <!-- Address (if available) -->
-                <?php if (isset($patient->address)): ?>
-                    <div class="info-item full-width">
-                        <div class="info-label">
-                            <i class="fas fa-map-marker-alt"></i>
-                            <span>Address</span>
-                        </div>
-                        <div class="info-value">
-                            <?php echo htmlspecialchars($patient->address); ?>
+    <div class="pv-cols">
+        <!-- Left: personal info + admin record -->
+        <div class="pv-col">
+            <div class="card">
+                <div class="card-header"><h3><i class="fas fa-user-circle"></i> Personal information</h3></div>
+                <div class="card-body flush">
+                    <table class="kv">
+                        <tr><th>ID number</th><td><?php echo htmlspecialchars($patient->national_id ?? '-'); ?></td></tr>
+                        <tr><th>Date of birth</th><td><?php echo $patient->birth_date ? date('Y-m-d', strtotime($patient->birth_date)) . " ({$age} yrs)" : '-'; ?></td></tr>
+                        <tr><th>Phone</th><td><?php echo $patient->phone ? '<a href="tel:' . $patient->phone . '">' . htmlspecialchars($patient->phone) . '</a>' : '-'; ?></td></tr>
+                        <?php if (!empty($patient->email)): ?><tr><th>Email</th><td><a href="mailto:<?php echo $patient->email; ?>"><?php echo htmlspecialchars($patient->email); ?></a></td></tr><?php endif; ?>
+                        <?php if (!empty($patient->address) || !empty($patient->county)): ?>
+                        <tr><th>Address</th><td>
+                            <?php echo htmlspecialchars($patient->address ?? ''); ?>
                             <?php if (!empty($patient->sub_county) || !empty($patient->county)): ?>
-                                <br><small style="color:#6c757d;">
-                                    <?php echo htmlspecialchars(trim(($patient->sub_county ? $patient->sub_county . ', ' : '') . ($patient->county ?? ''))); ?>
-                                </small>
+                                <div class="muted"><?php echo htmlspecialchars(trim(($patient->sub_county ? $patient->sub_county . ', ' : '') . ($patient->county ?? ''))); ?></div>
                             <?php endif; ?>
-                        </div>
-                    </div>
-                <?php endif; ?>
+                        </td></tr>
+                        <?php endif; ?>
+                    </table>
+                </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Extended record: kin, allergies, conditions, insurance, documents -->
-    <div class="ext-grid">
-
-        <!-- Next of kin -->
-        <div class="card">
-            <div class="card-header">
-                <h3><i class="fas fa-users"></i> Next of kin</h3>
-            </div>
-            <div class="card-body">
-                <?php if (empty($patient->kin)): ?>
-                    <p class="ext-empty">No emergency contacts recorded</p>
-                <?php else: ?>
-                    <ul class="ext-list">
-                        <?php foreach ($patient->kin as $kin): ?>
-                            <li>
-                                <div>
+            <div class="card">
+                <div class="card-header"><h3><i class="fas fa-users"></i> Next of kin</h3></div>
+                <div class="card-body flush">
+                    <?php if (empty($patient->kin)): ?>
+                        <p class="pv-empty">No emergency contacts recorded</p>
+                    <?php else: ?>
+                        <table class="kv tight">
+                            <?php foreach ($patient->kin as $kin): ?>
+                            <tr>
+                                <td>
                                     <strong><?php echo htmlspecialchars($kin->name); ?></strong>
-                                    <?php echo $kin->is_primary ? '<span class="mini-badge">primary</span>' : ''; ?><br>
-                                    <small><?php echo htmlspecialchars($kin->relationship); ?> · <?php echo htmlspecialchars($kin->phone); ?></small>
-                                </div>
-                                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
+                                    <?php echo $kin->is_primary ? '<span class="mini-badge on">primary</span>' : ''; ?>
+                                </td>
+                                <td class="muted"><?php echo htmlspecialchars($kin->relationship); ?> · <?php echo htmlspecialchars($kin->phone); ?></td>
+                                <td class="act">
+                                    <?php if ($canEdit): ?>
                                     <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteKin/<?php echo $patient->id; ?>/<?php echo $kin->id; ?>" onsubmit="return confirm('Remove contact?')">
                                         <?php echo csrf_field(); ?>
                                         <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
                                     </form>
-                                <?php endif; ?>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
-
-                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </table>
+                    <?php endif; ?>
+                    <?php if ($canEdit): ?>
                     <form method="POST" action="<?php echo BASE_URL; ?>patient/addKin/<?php echo $patient->id; ?>" class="ext-form">
                         <?php echo csrf_field(); ?>
                         <input type="text" name="name" placeholder="Name" required>
@@ -248,144 +96,64 @@
                         <label class="chk"><input type="checkbox" name="is_primary" value="1"> Primary</label>
                         <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
                     </form>
-                <?php endif; ?>
+                    <?php endif; ?>
+                </div>
             </div>
-        </div>
 
-        <!-- Allergies & conditions -->
-        <div class="card">
-            <div class="card-header">
-                <h3><i class="fas fa-exclamation-triangle"></i> Allergies &amp; conditions</h3>
-            </div>
-            <div class="card-body">
-                <?php if (!empty($patient->allergies)): ?>
-                    <ul class="ext-list">
-                        <?php foreach ($patient->allergies as $a): ?>
-                            <li>
-                                <div>
-                                    <span class="sev sev-<?php echo $a->severity; ?>"><?php echo ucfirst($a->severity); ?></span>
-                                    <strong><?php echo htmlspecialchars($a->allergen); ?></strong>
-                                    <?php if ($a->reaction): ?><br><small><?php echo htmlspecialchars($a->reaction); ?></small><?php endif; ?>
-                                </div>
-                                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
-                                    <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteAllergy/<?php echo $patient->id; ?>/<?php echo $a->id; ?>" onsubmit="return confirm('Remove allergy?')">
-                                        <?php echo csrf_field(); ?>
-                                        <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
-                                    </form>
-                                <?php endif; ?>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
-
-                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
-                    <form method="POST" action="<?php echo BASE_URL; ?>patient/addAllergy/<?php echo $patient->id; ?>" class="ext-form">
-                        <?php echo csrf_field(); ?>
-                        <input type="text" name="allergen" placeholder="Allergen" required>
-                        <input type="text" name="reaction" placeholder="Reaction">
-                        <select name="severity">
-                            <option value="mild">Mild</option>
-                            <option value="moderate" selected>Moderate</option>
-                            <option value="severe">Severe</option>
-                        </select>
-                        <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
-                    </form>
-                <?php endif; ?>
-
-                <hr class="ext-divider">
-
-                <?php if (!empty($patient->conditions)): ?>
-                    <ul class="ext-list">
-                        <?php foreach ($patient->conditions as $c): ?>
-                            <li>
-                                <div>
-                                    <strong><?php echo htmlspecialchars($c->condition_name); ?></strong>
-                                    <small class="muted"> · <?php echo ucfirst($c->status); ?><?php echo $c->diagnosed_at ? ' · since ' . $c->diagnosed_at : ''; ?></small>
-                                </div>
-                                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
-                                    <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteCondition/<?php echo $patient->id; ?>/<?php echo $c->id; ?>" onsubmit="return confirm('Remove condition?')">
-                                        <?php echo csrf_field(); ?>
-                                        <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
-                                    </form>
-                                <?php endif; ?>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
-
-                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
-                    <form method="POST" action="<?php echo BASE_URL; ?>patient/addCondition/<?php echo $patient->id; ?>" class="ext-form">
-                        <?php echo csrf_field(); ?>
-                        <input type="text" name="condition_name" placeholder="Chronic condition" required>
-                        <input type="date" name="diagnosed_at">
-                        <select name="status"><option value="active">Active</option><option value="resolved">Resolved</option></select>
-                        <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
-                    </form>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <!-- Insurance -->
-        <div class="card">
-            <div class="card-header">
-                <h3><i class="fas fa-id-card"></i> Insurance</h3>
-                <?php if (Auth::can('manage_insurance')): ?>
-                    <a href="<?php echo BASE_URL; ?>insurance/assign?patient_id=<?php echo $patient->id; ?>" class="btn-add-small"><i class="fas fa-plus"></i> Assign</a>
-                <?php endif; ?>
-            </div>
-            <div class="card-body">
-                <?php if (empty($patient->insurance)): ?>
-                    <p class="ext-empty">Cash / self-pay patient</p>
-                <?php else: ?>
-                    <ul class="ext-list">
-                        <?php foreach ($patient->insurance as $pi): ?>
-                            <li>
-                                <div>
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-id-card"></i> Insurance</h3>
+                    <?php if (Auth::can('manage_insurance')): ?>
+                        <a href="<?php echo BASE_URL; ?>insurance/assign?patient_id=<?php echo $patient->id; ?>" class="btn-add-small"><i class="fas fa-plus"></i> Assign</a>
+                    <?php endif; ?>
+                </div>
+                <div class="card-body flush">
+                    <?php if (empty($patient->insurance)): ?>
+                        <p class="pv-empty">Cash / self-pay patient</p>
+                    <?php else: ?>
+                        <table class="kv tight">
+                            <?php foreach ($patient->insurance as $pi): ?>
+                            <tr>
+                                <td>
                                     <strong><?php echo htmlspecialchars($pi->insurer_name); ?></strong>
-                                    <?php echo $pi->is_active ? '<span class="mini-badge on">active</span>' : '<span class="mini-badge off">inactive</span>'; ?><br>
-                                    <small>
-                                        <?php echo strtoupper($pi->payer_type); ?> · <?php echo htmlspecialchars($pi->member_no); ?>
-                                        <?php echo $pi->policy_name ? ' · ' . htmlspecialchars($pi->policy_name) : ''; ?>
-                                        <?php echo $pi->valid_to ? ' · until ' . $pi->valid_to : ''; ?>
-                                    </small>
-                                </div>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
+                                    <?php echo $pi->is_active ? '<span class="mini-badge on">active</span>' : '<span class="mini-badge off">inactive</span>'; ?>
+                                </td>
+                                <td class="muted">
+                                    <?php echo strtoupper($pi->payer_type); ?> · <?php echo htmlspecialchars($pi->member_no); ?>
+                                    <?php echo $pi->policy_name ? ' · ' . htmlspecialchars($pi->policy_name) : ''; ?>
+                                    <?php echo $pi->valid_to ? ' · until ' . $pi->valid_to : ''; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </table>
+                    <?php endif; ?>
+                </div>
             </div>
-        </div>
 
-        <!-- Documents -->
-        <div class="card">
-            <div class="card-header">
-                <h3><i class="fas fa-folder-open"></i> Documents</h3>
-            </div>
-            <div class="card-body">
-                <?php if (empty($patient->documents)): ?>
-                    <p class="ext-empty">No documents uploaded</p>
-                <?php else: ?>
-                    <ul class="ext-list">
-                        <?php foreach ($patient->documents as $doc): ?>
-                            <li>
-                                <div>
-                                    <a href="<?php echo BASE_URL; ?>patient/document/<?php echo $doc->id; ?>" target="_blank">
-                                        <i class="fas fa-file"></i> <?php echo htmlspecialchars($doc->title); ?>
-                                    </a><br>
-                                    <small><?php echo str_replace('-', ' ', ucfirst($doc->doc_type)); ?> · <?php echo date('d M Y', strtotime($doc->created_at)); ?></small>
-                                </div>
-                                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
+            <div class="card">
+                <div class="card-header"><h3><i class="fas fa-folder-open"></i> Documents</h3></div>
+                <div class="card-body flush">
+                    <?php if (empty($patient->documents)): ?>
+                        <p class="pv-empty">No documents uploaded</p>
+                    <?php else: ?>
+                        <table class="kv tight">
+                            <?php foreach ($patient->documents as $doc): ?>
+                            <tr>
+                                <td><a href="<?php echo BASE_URL; ?>patient/document/<?php echo $doc->id; ?>" target="_blank"><i class="fas fa-file"></i> <?php echo htmlspecialchars($doc->title); ?></a></td>
+                                <td class="muted"><?php echo str_replace('-', ' ', ucfirst($doc->doc_type)); ?> · <?php echo date('d M Y', strtotime($doc->created_at)); ?></td>
+                                <td class="act">
+                                    <?php if ($canEdit): ?>
                                     <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteDocument/<?php echo $patient->id; ?>/<?php echo $doc->id; ?>" onsubmit="return confirm('Delete document?')">
                                         <?php echo csrf_field(); ?>
                                         <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
                                     </form>
-                                <?php endif; ?>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
-
-                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </table>
+                    <?php endif; ?>
+                    <?php if ($canEdit): ?>
                     <form method="POST" action="<?php echo BASE_URL; ?>patient/uploadDocument/<?php echo $patient->id; ?>" enctype="multipart/form-data" class="ext-form">
                         <?php echo csrf_field(); ?>
                         <input type="text" name="title" placeholder="Title">
@@ -400,931 +168,222 @@
                         <input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required>
                         <button type="submit" class="btn-add"><i class="fas fa-upload"></i></button>
                     </form>
-                <?php endif; ?>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
-    </div>
-    <!-- Previous visits -->
-    <div class="card">
-        <div class="card-header">
-            <h3><i class="fas fa-history"></i> Visit history</h3>
-            <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
-                <a href="<?php echo BASE_URL; ?>visit/create?patient_id=<?php echo $patient->id; ?>" class="btn-add-small">
-                    <i class="fas fa-plus"></i> New visit
-                </a>
+
+        <!-- Right: clinical -->
+        <div class="pv-col">
+            <div class="card">
+                <div class="card-header"><h3><i class="fas fa-exclamation-triangle"></i> Allergies &amp; conditions</h3></div>
+                <div class="card-body flush">
+                    <?php if (empty($patient->allergies) && empty($patient->conditions)): ?>
+                        <p class="pv-empty">None recorded</p>
+                    <?php endif; ?>
+                    <?php if (!empty($patient->allergies)): ?>
+                        <table class="kv tight">
+                            <?php foreach ($patient->allergies as $a): ?>
+                            <tr>
+                                <td><span class="sev sev-<?php echo $a->severity; ?>"><?php echo ucfirst($a->severity); ?></span> <strong><?php echo htmlspecialchars($a->allergen); ?></strong></td>
+                                <td class="muted"><?php echo htmlspecialchars($a->reaction ?? ''); ?></td>
+                                <td class="act">
+                                    <?php if ($canEdit): ?>
+                                    <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteAllergy/<?php echo $patient->id; ?>/<?php echo $a->id; ?>" onsubmit="return confirm('Remove allergy?')">
+                                        <?php echo csrf_field(); ?>
+                                        <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </table>
+                    <?php endif; ?>
+                    <?php if ($canEdit): ?>
+                    <form method="POST" action="<?php echo BASE_URL; ?>patient/addAllergy/<?php echo $patient->id; ?>" class="ext-form">
+                        <?php echo csrf_field(); ?>
+                        <input type="text" name="allergen" placeholder="Allergen" required>
+                        <input type="text" name="reaction" placeholder="Reaction">
+                        <select name="severity">
+                            <option value="mild">Mild</option>
+                            <option value="moderate" selected>Moderate</option>
+                            <option value="severe">Severe</option>
+                        </select>
+                        <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
+                    </form>
+                    <?php endif; ?>
+
+                    <?php if (!empty($patient->conditions)): ?>
+                        <hr class="ext-divider">
+                        <table class="kv tight">
+                            <?php foreach ($patient->conditions as $c): ?>
+                            <tr>
+                                <td><strong><?php echo htmlspecialchars($c->condition_name); ?></strong></td>
+                                <td class="muted"><?php echo ucfirst($c->status); ?><?php echo $c->diagnosed_at ? ' · since ' . $c->diagnosed_at : ''; ?></td>
+                                <td class="act">
+                                    <?php if ($canEdit): ?>
+                                    <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteCondition/<?php echo $patient->id; ?>/<?php echo $c->id; ?>" onsubmit="return confirm('Remove condition?')">
+                                        <?php echo csrf_field(); ?>
+                                        <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </table>
+                    <?php endif; ?>
+                    <?php if ($canEdit): ?>
+                    <form method="POST" action="<?php echo BASE_URL; ?>patient/addCondition/<?php echo $patient->id; ?>" class="ext-form">
+                        <?php echo csrf_field(); ?>
+                        <input type="text" name="condition_name" placeholder="Chronic condition" required>
+                        <input type="date" name="diagnosed_at">
+                        <select name="status"><option value="active">Active</option><option value="resolved">Resolved</option></select>
+                        <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
+                    </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-history"></i> Visit history</h3>
+                    <?php if (Auth::can('create_visit')): ?>
+                        <a href="<?php echo BASE_URL; ?>visit/create?patient_id=<?php echo $patient->id; ?>" class="btn-add-small"><i class="fas fa-plus"></i> New visit</a>
+                    <?php endif; ?>
+                </div>
+                <div class="card-body flush">
+                    <?php if (empty($patient->visits)): ?>
+                        <p class="pv-empty">No previous visits for this patient</p>
+                    <?php else: ?>
+                        <table class="tbl">
+                            <thead>
+                                <tr><th>Date</th><th>Type</th><th>Doctor</th><th>Complaint / diagnosis</th><th>Status</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($patient->visits as $v): ?>
+                                <tr>
+                                    <td class="nowrap"><?php echo date('d M Y', strtotime($v->visit_date)); ?></td>
+                                    <td><?php echo strtoupper($v->visit_type ?? 'opd'); ?></td>
+                                    <td><?php echo htmlspecialchars($v->doctor_name ?? '-'); ?></td>
+                                    <td class="muted">
+                                        <?php echo htmlspecialchars($v->complaint ?? ''); ?>
+                                        <?php echo !empty($v->diagnosis) ? '<br><span class="dx">' . htmlspecialchars($v->diagnosis) . '</span>' : ''; ?>
+                                    </td>
+                                    <td><span class="badge <?php echo $visitStatusBadge[$v->status] ?? 'badge-info'; ?>"><?php echo ucfirst($v->status ?? '-'); ?></span></td>
+                                    <td class="act"><a href="<?php echo BASE_URL; ?>visit/views/<?php echo $v->id; ?>" class="lnk">Open <i class="fas fa-arrow-right"></i></a></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <?php if (!empty($patient->prescriptions)): ?>
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-prescription"></i> Latest prescriptions</h3>
+                    <?php if (Auth::can('create_prescription')): ?>
+                        <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $patient->id; ?>" class="btn-add-small"><i class="fas fa-plus"></i> New</a>
+                    <?php endif; ?>
+                </div>
+                <div class="card-body flush">
+                    <table class="tbl">
+                        <thead>
+                            <tr><th>#</th><th>Date</th><th>Doctor</th><th>Status</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($patient->prescriptions as $p): ?>
+                            <tr>
+                                <td><strong><?php echo $p->id; ?></strong></td>
+                                <td class="nowrap"><?php echo date('d M Y', strtotime($p->created_at)); ?></td>
+                                <td><?php echo htmlspecialchars($p->doctor_name ?? '-'); ?></td>
+                                <td><span class="badge <?php echo $rxBadge[$p->status] ?? 'badge-info'; ?>"><?php echo ucfirst($p->status); ?></span></td>
+                                <td class="act"><a href="<?php echo BASE_URL; ?>prescription/views/<?php echo $p->id; ?>" class="lnk">Open <i class="fas fa-arrow-right"></i></a></td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
             <?php endif; ?>
         </div>
-        <div class="card-body">
-            <?php if (empty($patient->visits)): ?>
-                <div class="empty-state">
-                    <i class="fas fa-calendar-times"></i>
-                    <p>No previous visits for this patient</p>
-                </div>
-            <?php else: ?>
-                <div class="visits-timeline">
-                    <?php foreach ($patient->visits as $visit): ?>
-                        <div class="visit-item">
-                            <div class="visit-date">
-                                <span class="day"><?php echo date('d', strtotime($visit->visit_date)); ?></span>
-                                <span class="month"><?php echo date('M', strtotime($visit->visit_date)); ?></span>
-                                <span class="year"><?php echo date('Y', strtotime($visit->visit_date)); ?></span>
-                            </div>
-                            <div class="visit-content">
-                                <h4>Visit No. <?php echo $visit->id; ?></h4>
-                                <p class="visit-doctor">
-                                    <i class="fas fa-user-md"></i> Dr. <?php echo htmlspecialchars($visit->doctor_name ?? 'Not specified'); ?>
-                                </p>
-                                <?php if (!empty($visit->complaint)): ?>
-                                    <p class="visit-complaint">
-                                        <i class="fas fa-head-side-cough"></i> <?php echo htmlspecialchars($visit->complaint); ?>
-                                    </p>
-                                <?php endif; ?>
-                                <?php if (!empty($visit->diagnosis)): ?>
-                                    <p class="visit-diagnosis">
-                                        <i class="fas fa-stethoscope"></i> <?php echo htmlspecialchars($visit->diagnosis); ?>
-                                    </p>
-                                <?php endif; ?>
-                                <a href="<?php echo BASE_URL; ?>visit/views/<?php echo $visit->id; ?>" class="btn-view-small">
-                                    View details <i class="fas fa-arrow-left"></i>
-                                </a>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </div>
     </div>
-
-
-    <!-- Previous prescriptions -->
-    <?php if (!empty($patient->prescriptions)): ?>
-        <div class="card">
-            <div class="card-header">
-                <h3><i class="fas fa-prescription"></i> Latest prescriptions</h3>
-                <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
-                    <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $patient->id; ?>" class="btn-add-small">
-                        <i class="fas fa-plus"></i> New prescription
-                    </a>
-                <?php endif; ?>
-            </div>
-            <div class="card-body">
-                <div class="prescriptions-mini-list">
-                    <?php foreach ($patient->prescriptions as $presc): ?>
-                        <div class="prescription-mini-item">
-                            <div class="prescription-mini-header">
-                                <span class="prescription-mini-id">Prescription #<?php echo $presc->id; ?></span>
-                                <span class="prescription-mini-date"><?php echo date('Y-m-d', strtotime($presc->created_at)); ?></span>
-                            </div>
-                            <div class="prescription-mini-body">
-                                <span class="badge badge-<?php echo $presc->status == 'dispensed' ? 'success' : 'warning'; ?>">
-                                    <?php echo $presc->status == 'dispensed' ? 'Dispensed' : 'Pending'; ?>
-                                </span>
-                                <span class="prescription-mini-doctor">
-                                    <i class="fas fa-user-md"></i> Dr. <?php echo htmlspecialchars($presc->doctor_name ?? 'Not specified'); ?>
-                                </span>
-                            </div>
-                            <div class="prescription-mini-footer">
-                                <a href="<?php echo BASE_URL; ?>prescription/views/<?php echo $presc->id; ?>" class="btn-view-mini">
-                                    View <i class="fas fa-arrow-left"></i>
-                                </a>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        </div>
-    <?php endif; ?>
-
-    <style>
-        /* ===== Extended patient record ===== */
-        .ext-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-        .ext-empty {
-            color: #6c757d;
-            font-size: 13px;
-            margin: 0 0 10px;
-        }
-        .ext-list {
-            list-style: none;
-            margin: 0 0 12px;
-            padding: 0;
-        }
-        .ext-list li {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 8px 0;
-            border-bottom: 1px solid #f1f3f5;
-            font-size: 14px;
-        }
-        .ext-list li form { margin: 0; }
-        .ext-form {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            align-items: center;
-            border-top: 1px solid #e9ecef;
-            padding-top: 10px;
-        }
-        .ext-form input[type=text], .ext-form input[type=date], .ext-form select, .ext-form input[type=file] {
-            padding: 6px 9px;
-            border: 1px solid #ced4da;
-            border-radius: 6px;
-            font-size: 13px;
-            max-width: 160px;
-        }
-        .ext-form .chk { font-size: 12px; color: #495057; }
-        .btn-add {
-            padding: 6px 12px;
-            background: #0066cc;
-            color: #fff;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        .btn-del {
-            padding: 4px 8px;
-            background: #f8d7da;
-            color: #721c24;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-        .btn-add-small {
-            padding: 5px 10px;
-            background: #0066cc;
-            color: #fff;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 12px;
-        }
-        .mini-badge {
-            display: inline-block;
-            font-size: 10px;
-            padding: 1px 6px;
-            border-radius: 8px;
-            background: #e9ecef;
-            color: #495057;
-            margin-left: 4px;
-        }
-        .mini-badge.on { background: #d4edda; color: #155724; }
-        .mini-badge.off { background: #f8d7da; color: #721c24; }
-        .sev {
-            display: inline-block;
-            font-size: 10px;
-            padding: 1px 7px;
-            border-radius: 8px;
-            margin-right: 5px;
-        }
-        .sev-severe { background: #dc3545; color: #fff; }
-        .sev-moderate { background: #ffc107; color: #212529; }
-        .sev-mild { background: #d4edda; color: #155724; }
-        .ext-divider { border: none; border-top: 1px solid #e9ecef; margin: 12px 0; }
-        .muted { color: #6c757d; }
-        @media (max-width: 900px) { .ext-grid { grid-template-columns: 1fr; } }
-
-        /* ===== Compact visit list ===== */
-        .visits-timeline {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .visit-item {
-            display: flex;
-            gap: 20px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            transition: all 0.3s;
-        }
-
-        .visit-item:hover {
-            background: #e9ecef;
-            transform: translateX(-5px);
-        }
-
-        .visit-date {
-            min-width: 80px;
-            text-align: center;
-            background: white;
-            padding: 10px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-        }
-
-        .visit-date .day {
-            display: block;
-            font-size: 24px;
-            font-weight: 700;
-            color: #0066cc;
-            line-height: 1;
-        }
-
-        .visit-date .month {
-            display: block;
-            font-size: 14px;
-            color: #6c757d;
-        }
-
-        .visit-date .year {
-            display: block;
-            font-size: 12px;
-            color: #999;
-        }
-
-        .visit-content {
-            flex: 1;
-        }
-
-        .visit-content h4 {
-            margin: 0 0 8px 0;
-            color: #1e2b37;
-            font-size: 16px;
-        }
-
-        .visit-doctor {
-            color: #6c757d;
-            font-size: 14px;
-            margin-bottom: 5px;
-        }
-
-        .visit-doctor i {
-            color: #0066cc;
-        }
-
-        .visit-complaint,
-        .visit-diagnosis {
-            color: #1e2b37;
-            font-size: 14px;
-            margin-bottom: 5px;
-            padding: 5px;
-            background: white;
-            border-radius: 6px;
-        }
-
-        .visit-complaint i,
-        .visit-diagnosis i {
-            color: #0066cc;
-            margin-left: 5px;
-        }
-
-        .btn-view-small {
-            color: #0066cc;
-            text-decoration: none;
-            font-size: 13px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .btn-view-small:hover {
-            text-decoration: underline;
-        }
-
-        /* ===== Compact prescription list ===== */
-        .prescriptions-mini-list {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-            gap: 15px;
-        }
-
-        .prescription-mini-item {
-            background: #f8f9fa;
-            border-radius: 10px;
-            overflow: hidden;
-            border-left: 4px solid #0066cc;
-            transition: all 0.3s;
-        }
-
-        .prescription-mini-item:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-
-        .prescription-mini-header {
-            padding: 10px 12px;
-            background: white;
-            border-bottom: 1px solid #dee2e6;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .prescription-mini-id {
-            font-weight: 600;
-            color: #0066cc;
-            font-size: 13px;
-        }
-
-        .prescription-mini-date {
-            color: #6c757d;
-            font-size: 11px;
-        }
-
-        .prescription-mini-body {
-            padding: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .prescription-mini-doctor {
-            color: #6c757d;
-            font-size: 12px;
-        }
-
-        .prescription-mini-doctor i {
-            color: #0066cc;
-        }
-
-        .prescription-mini-footer {
-            padding: 10px 12px;
-            border-top: 1px solid #dee2e6;
-            text-align: left;
-        }
-
-        .btn-view-mini {
-            color: #0066cc;
-            text-decoration: none;
-            font-size: 12px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .btn-view-mini:hover {
-            text-decoration: underline;
-        }
-
-        .btn-add-small {
-            background: #0066cc;
-            color: white;
-            padding: 6px 12px;
-            border-radius: 6px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 13px;
-            transition: all 0.3s;
-        }
-
-        .btn-add-small:hover {
-            background: #0052a3;
-        }
-
-        /* ===== General styles ===== */
-        .patient-view-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 25px;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f8f9fa;
-        }
-
-        /* ===== Page header ===== */
-        .page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-
-        .page-header h1 {
-            font-size: 28px;
-            font-weight: 800;
-            color: #1e2b37;
-            margin: 0 0 5px 0;
-        }
-
-        .page-header .subtitle {
-            color: #6c757d;
-            font-size: 14px;
-            margin: 0;
-        }
-
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-
-        .header-date {
-            background: white;
-            padding: 10px 20px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-        }
-
-        .header-date i {
-            color: #0066cc;
-        }
-
-        .action-buttons-group {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        /* ===== Action buttons ===== */
-        .btn-back {
-            background: #6c757d;
-            color: white;
-            padding: 10px 20px;
-            border-radius: 8px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 500;
-            transition: all 0.3s;
-        }
-
-        .btn-back:hover {
-            background: #5a6268;
-            transform: translateY(-2px);
-        }
-
-        .btn-edit {
-            background: #ffc107;
-            color: #1e2b37;
-            padding: 10px 20px;
-            border-radius: 8px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 500;
-            transition: all 0.3s;
-        }
-
-        .btn-edit:hover {
-            background: #e0a800;
-            transform: translateY(-2px);
-        }
-
-        .btn-prescription {
-            background: #28a745;
-            color: white;
-            padding: 10px 20px;
-            border-radius: 8px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 500;
-            transition: all 0.3s;
-        }
-
-        .btn-prescription:hover {
-            background: #218838;
-            transform: translateY(-2px);
-        }
-
-        .btn-add-small {
-            background: #0066cc;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 6px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 14px;
-            transition: all 0.3s;
-        }
-
-        .btn-add-small:hover {
-            background: #0052a3;
-        }
-
-        /* ===== Stats cards ===== */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-
-        .stat-card {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-            transition: all 0.3s;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-
-        .stat-icon {
-            width: 50px;
-            height: 50px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .stat-icon.blue {
-            background: #e3f2fd;
-            color: #0066cc;
-        }
-
-        .stat-icon.green {
-            background: #e8f5e9;
-            color: #28a745;
-        }
-
-        .stat-icon.orange {
-            background: #fff3e0;
-            color: #fd7e14;
-        }
-
-        .stat-icon.purple {
-            background: #f3e5f5;
-            color: #6f42c1;
-        }
-
-        .stat-icon i {
-            font-size: 24px;
-        }
-
-        .stat-details h3 {
-            font-size: 28px;
-            margin: 0;
-            color: #1e2b37;
-            font-weight: 700;
-        }
-
-        .stat-details p {
-            margin: 5px 0 0;
-            color: #6c757d;
-            font-size: 14px;
-        }
-
-        /* ===== Main card ===== */
-        .card {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-            margin-bottom: 25px;
-            overflow: hidden;
-        }
-
-        .card-header {
-            padding: 18px 25px;
-            border-bottom: 1px solid #e9ecef;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            background: white;
-        }
-
-        .card-header h3 {
-            margin: 0;
-            color: #1e2b37;
-            font-size: 18px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .card-header h3 i {
-            color: #0066cc;
-        }
-
-        .card-body {
-            padding: 25px;
-        }
-
-        /* ===== Info grid ===== */
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-        }
-
-        .info-item {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 10px;
-            transition: all 0.3s;
-        }
-
-        .info-item.full-width {
-            grid-column: 1 / -1;
-        }
-
-        .info-item:hover {
-            background: #e9ecef;
-        }
-
-        .info-label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: #6c757d;
-            font-size: 13px;
-            margin-bottom: 8px;
-        }
-
-        .info-label i {
-            color: #0066cc;
-            width: 16px;
-        }
-
-        .info-value {
-            color: #1e2b37;
-            font-size: 16px;
-            font-weight: 500;
-            padding-left: 24px;
-        }
-
-        .phone-link {
-            color: #0066cc;
-            text-decoration: none;
-        }
-
-        .phone-link:hover {
-            text-decoration: underline;
-        }
-
-        /* ===== Visit history ===== */
-        .visits-timeline {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .visit-item {
-            display: flex;
-            gap: 20px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            transition: all 0.3s;
-        }
-
-        .visit-item:hover {
-            background: #e9ecef;
-            transform: translateX(-5px);
-        }
-
-        .visit-date {
-            min-width: 80px;
-            text-align: center;
-            background: white;
-            padding: 10px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-        }
-
-        .visit-date .day {
-            display: block;
-            font-size: 24px;
-            font-weight: 700;
-            color: #0066cc;
-            line-height: 1;
-        }
-
-        .visit-date .month {
-            display: block;
-            font-size: 14px;
-            color: #6c757d;
-        }
-
-        .visit-date .year {
-            display: block;
-            font-size: 12px;
-            color: #999;
-        }
-
-        .visit-content {
-            flex: 1;
-        }
-
-        .visit-content h4 {
-            margin: 0 0 8px 0;
-            color: #1e2b37;
-            font-size: 16px;
-        }
-
-        .visit-doctor {
-            color: #6c757d;
-            font-size: 14px;
-            margin-bottom: 5px;
-        }
-
-        .visit-doctor i {
-            color: #0066cc;
-        }
-
-        .visit-diagnosis {
-            color: #1e2b37;
-            font-size: 14px;
-            margin-bottom: 10px;
-            padding: 8px;
-            background: white;
-            border-radius: 6px;
-        }
-
-        .btn-view-small {
-            color: #0066cc;
-            text-decoration: none;
-            font-size: 13px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .btn-view-small:hover {
-            text-decoration: underline;
-        }
-
-        /* ===== Previous prescriptions ===== */
-        .prescriptions-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 15px;
-        }
-
-        .prescription-card {
-            background: #f8f9fa;
-            border-radius: 10px;
-            overflow: hidden;
-            transition: all 0.3s;
-            border-left: 4px solid #0066cc;
-        }
-
-        .prescription-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-
-        .prescription-header {
-            padding: 15px;
-            background: white;
-            border-bottom: 1px solid #dee2e6;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .prescription-id {
-            font-weight: 600;
-            color: #0066cc;
-        }
-
-        .prescription-date {
-            color: #6c757d;
-            font-size: 12px;
-        }
-
-        .prescription-body {
-            padding: 15px;
-        }
-
-        .prescription-doctor {
-            margin: 0 0 10px 0;
-            color: #1e2b37;
-            font-size: 14px;
-        }
-
-        .prescription-doctor i {
-            color: #0066cc;
-        }
-
-        .prescription-footer {
-            padding: 15px;
-            border-top: 1px solid #dee2e6;
-            text-align: left;
-        }
-
-        .btn-view {
-            color: #0066cc;
-            text-decoration: none;
-            font-size: 14px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .btn-view:hover {
-            text-decoration: underline;
-        }
-
-        /* ===== Badges ===== */
-        .badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-
-        .badge-success {
-            background: #d4edda;
-            color: #155724;
-        }
-
-        .badge-warning {
-            background: #fff3cd;
-            color: #856404;
-        }
-
-        /* ===== Empty state ===== */
-        .empty-state {
-            text-align: center;
-            padding: 50px 20px;
-            color: #6c757d;
-        }
-
-        .empty-state i {
-            font-size: 48px;
-            margin-bottom: 15px;
-            opacity: 0.3;
-        }
-
-        .empty-state p {
-            margin: 0;
-            font-size: 16px;
-        }
-
-        /* ===== Responsive design ===== */
-        @media (max-width: 768px) {
-            .patient-view-container {
-                padding: 15px;
-            }
-
-            .page-header {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .header-actions {
-                width: 100%;
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .action-buttons-group {
-                flex-direction: column;
-            }
-
-            .btn-back,
-            .btn-edit,
-            .btn-prescription {
-                width: 100%;
-                justify-content: center;
-            }
-
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .visit-item {
-                flex-direction: column;
-                gap: 10px;
-            }
-
-            .visit-date {
-                align-self: flex-start;
-            }
-
-            .prescriptions-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .card-header {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .info-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+</div>
+
+<style>
+.pv { max-width: 1200px; margin: 0 auto; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+/* header */
+.pv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.pv-id h1 { font-size: 22px; font-weight: 800; color: #1e2b37; margin: 0 0 8px; }
+.pv-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { background: #eaf2fb; color: #1c5a9e; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+.chip.muted-chip { background: #f1f3f5; color: #6c757d; }
+.pv-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pbtn { background: #0066cc; color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
+.pbtn:hover { background: #0052a3; color: #fff; }
+.pbtn.ghost { background: #e9ecef; color: #495057; }
+.pbtn.ghost:hover { background: #dee2e6; color: #212529; }
+
+/* two-column layout */
+.pv-cols { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .pv-cols { grid-template-columns: 1fr; } }
+
+/* cards */
+.pv .card { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 16px; overflow: hidden; }
+.pv .card-header { padding: 10px 16px; border-bottom: 1px solid #eef1f3; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pv .card-header h3 { margin: 0; font-size: 14px; font-weight: 700; color: #1e2b37; display: flex; align-items: center; gap: 8px; }
+.pv .card-header h3 i { color: #0066cc; }
+.pv .card-body.flush { padding: 0; }
+.pv .card-body.flush > .ext-form, .pv .card-body.flush > .pv-empty { margin: 10px 16px; }
+
+/* key-value + data tables */
+.kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+.kv th { text-align: left; color: #6c757d; font-weight: 600; font-size: 12px; padding: 7px 16px 7px 16px; width: 110px; vertical-align: top; border-bottom: 1px solid #f1f3f5; }
+.kv td { padding: 7px 16px 7px 0; border-bottom: 1px solid #f1f3f5; vertical-align: top; }
+.kv.tight th, .kv.tight td { padding: 6px 10px 6px 16px; }
+.kv tr:last-child th, .kv tr:last-child td, .kv.tight tr:last-child td { border-bottom: none; }
+.kv .act { width: 40px; text-align: right; padding-right: 12px; }
+.kv .act form { margin: 0; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: #6c757d; padding: 8px 12px; border-bottom: 1px solid #e9ecef; background: #f8f9fa; }
+.tbl td { padding: 7px 12px; border-bottom: 1px solid #f1f3f5; vertical-align: top; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl .nowrap { white-space: nowrap; }
+.tbl .act { text-align: right; white-space: nowrap; }
+.tbl .dx { color: #0066cc; font-size: 12px; }
+.lnk { color: #0066cc; text-decoration: none; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.lnk:hover { text-decoration: underline; }
+
+/* inline add forms */
+.ext-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 0 2px; }
+.ext-form input[type=text], .ext-form input[type=date], .ext-form select, .ext-form input[type=file] {
+    padding: 5px 8px; border: 1px solid #ced4da; border-radius: 6px; font-size: 12px; max-width: 150px;
+}
+.ext-form .chk { font-size: 12px; color: #495057; }
+.btn-add { padding: 5px 10px; background: #0066cc; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.btn-del { padding: 3px 7px; background: #f8d7da; color: #721c24; border: none; border-radius: 5px; cursor: pointer; font-size: 11px; }
+.btn-add-small { padding: 4px 10px; background: #0066cc; color: #fff; border-radius: 6px; text-decoration: none; font-size: 12px; white-space: nowrap; }
+.btn-add-small:hover { background: #0052a3; color: #fff; }
+
+/* badges */
+.mini-badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: #e9ecef; color: #495057; margin-left: 4px; }
+.mini-badge.on { background: #d4edda; color: #155724; }
+.mini-badge.off { background: #f8d7da; color: #721c24; }
+.sev { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 8px; margin-right: 4px; }
+.sev-severe { background: #dc3545; color: #fff; }
+.sev-moderate { background: #ffc107; color: #212529; }
+.sev-mild { background: #d4edda; color: #155724; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.badge-warning { background: #ffc107; color: #212529; }
+.badge-success { background: #28a745; color: #fff; }
+.badge-danger { background: #dc3545; color: #fff; }
+.badge-info { background: #17a2b8; color: #fff; }
+.badge-primary { background: #0066cc; color: #fff; }
+
+.ext-divider { border: none; border-top: 1px solid #e9ecef; margin: 8px 16px; }
+.pv-empty { color: #6c757d; font-size: 13px; }
+.muted { color: #6c757d; font-size: 12px; }
+</style>
