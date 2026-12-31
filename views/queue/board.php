@@ -146,22 +146,25 @@ $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
                                         <td><span class="badge <?php echo $statusBadge[$e->status] ?? 'badge-info'; ?>"><?php echo ucfirst($e->status); ?></span></td>
                                         <td><?php echo htmlspecialchars($e->called_by_name ?? '-'); ?></td>
                                         <td class="actions-cell">
-                                            <?php $canAct = Auth::can('manage_queue_' . $e->stage); ?>
+                                            <?php
+                                            $canAct = Auth::can('manage_queue_' . $e->stage);
+                                            $workLabel = [
+                                                'registration' => 'Register', 'triage' => 'Triage',
+                                                'consultation' => 'Consult', 'laboratory' => 'Lab work',
+                                                'radiology' => 'Lab work', 'pharmacy' => 'Dispense',
+                                                'billing' => 'Invoice', 'checkout' => 'Discharge'
+                                            ][$e->stage] ?? 'Open';
+                                            ?>
                                             <?php if (!$canAct): ?>
                                                 <span class="muted" title="You do not manage this stage"><i class="fas fa-lock"></i></span>
                                             <?php elseif ($e->status === 'waiting'): ?>
                                                 <a href="<?php echo BASE_URL; ?>queue/call/<?php echo $e->id; ?>" class="btn-sm btn-primary" title="Call"><i class="fas fa-bullhorn"></i> Call</a>
                                                 <a href="<?php echo BASE_URL; ?>queue/skip/<?php echo $e->id; ?>" class="btn-sm btn-danger" title="Skip"><i class="fas fa-forward"></i></a>
                                             <?php elseif ($e->status === 'called'): ?>
-                                                <?php if ($e->stage === 'triage' && $e->visit_id): ?>
-                                                    <a href="<?php echo BASE_URL; ?>visit/triage/<?php echo $e->visit_id; ?>" class="btn-sm btn-success"><i class="fas fa-heartbeat"></i> Triage</a>
-                                                <?php elseif ($e->stage === 'consultation' && $e->visit_id): ?>
-                                                    <a href="<?php echo BASE_URL; ?>visit/views/<?php echo $e->visit_id; ?>" class="btn-sm btn-success"><i class="fas fa-stethoscope"></i> Consult</a>
-                                                <?php else: ?>
-                                                    <a href="<?php echo BASE_URL; ?>queue/start/<?php echo $e->id; ?>" class="btn-sm btn-success"><i class="fas fa-play"></i> Start</a>
-                                                <?php endif; ?>
+                                                <a href="<?php echo BASE_URL; ?>queue/open/<?php echo $e->id; ?>" class="btn-sm btn-success"><i class="fas fa-play"></i> <?php echo $workLabel; ?></a>
                                                 <a href="<?php echo BASE_URL; ?>queue/skip/<?php echo $e->id; ?>" class="btn-sm btn-danger"><i class="fas fa-forward"></i></a>
                                             <?php elseif ($e->status === 'in-progress'): ?>
+                                                <a href="<?php echo BASE_URL; ?>queue/open/<?php echo $e->id; ?>" class="btn-sm btn-primary"><i class="fas fa-arrow-right"></i> <?php echo $workLabel; ?></a>
                                                 <a href="<?php echo BASE_URL; ?>queue/complete/<?php echo $e->id; ?>" class="btn-sm btn-success"><i class="fas fa-check"></i> Done</a>
                                             <?php elseif ($e->status === 'skipped'): ?>
                                                 <a href="<?php echo BASE_URL; ?>queue/recall/<?php echo $e->id; ?>" class="btn-sm btn-primary"><i class="fas fa-undo"></i> Recall</a>

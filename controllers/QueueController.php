@@ -73,6 +73,7 @@ class QueueController extends Controller
             'status'   => $perm,
             'call'     => $perm,
             'callNext' => $perm,
+            'open'     => $perm,
             'start'    => $perm,
             'complete' => $perm,
             'transfer' => $perm,
@@ -172,6 +173,77 @@ class QueueController extends Controller
             Session::flash('error', 'No one waiting at this stage');
         }
         $this->redirect('queue/board?stage=' . urlencode($stage));
+    }
+
+    /**
+     * Open the work screen for this queue entry: marks the entry
+     * in-progress and redirects to the page where the stage's
+     * work actually happens (triage form, lab request, invoice...).
+     */
+    public function open($id)
+    {
+        $entry = $this->entryForAction($id);
+        if (!$entry) return;
+
+        if (in_array($entry->status, ['waiting', 'called', 'skipped'], true)) {
+            $this->queueModel->setStatus($entry->id, 'in-progress', [
+                'called_by'  => $entry->called_by ?: Auth::id(),
+                'called_at'  => $entry->called_at ?: date('Y-m-d H:i:s'),
+                'started_at' => date('Y-m-d H:i:s')
+            ]);
+        }
+        $this->redirect($this->workUrlFor($entry));
+    }
+
+    /**
+     * Where the work for a stage happens.
+     */
+    private function workUrlFor($entry)
+    {
+        $vid = $entry->visit_id;
+        switch ($entry->stage) {
+            case 'registration':
+                return 'patient/views/' . $entry->patient_id;
+            case 'triage':
+                return $vid ? 'visit/triage/' . $vid : 'queue/board';
+            case 'consultation':
+            case 'checkout':
+                return $vid ? 'visit/views/' . $vid : 'queue/board';
+            case 'laboratory':
+            case 'radiology': {
+                $stmt = Database::getInstance()->prepare(
+                    "SELECT id FROM lab_requests WHERE visit_id = :v
+                     AND status NOT IN ('verified','cancelled')
+                     ORDER BY id DESC LIMIT 1"
+                );
+                $stmt->execute(['v' => $vid]);
+                $r = $stmt->fetch();
+                return $r ? 'lab/views/' . $r->id : 'lab/list';
+            }
+            case 'pharmacy': {
+                $stmt = Database::getInstance()->prepare(
+                    "SELECT id FROM prescriptions WHERE visit_id = :v
+                     AND status IN ('pending','partial')
+                     ORDER BY id DESC LIMIT 1"
+                );
+                $stmt->execute(['v' => $vid]);
+                $r = $stmt->fetch();
+                return $r ? 'prescription/views/' . $r->id : 'pharmacy/queue';
+            }
+            case 'billing': {
+                $stmt = Database::getInstance()->prepare(
+                    "SELECT id FROM invoices WHERE visit_id = :v
+                     AND status IN ('draft','open','partially-paid')
+                     ORDER BY id DESC LIMIT 1"
+                );
+                $stmt->execute(['v' => $vid]);
+                $r = $stmt->fetch();
+                return $r ? 'billing/views/' . $r->id
+                          : 'billing/create?patient_id=' . $entry->patient_id . ($vid ? '&visit_id=' . $vid : '');
+            }
+            default:
+                return 'queue/board';
+        }
     }
 
     /**
