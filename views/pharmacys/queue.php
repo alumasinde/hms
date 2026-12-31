@@ -133,30 +133,18 @@
         <?php endif; ?>
     </div>
 
-    <!-- Audit questions -->
+    <!-- Quick links -->
     <div class="control-section">
-        <h3><i class="fas fa-sliders-h"></i> Audit questions</h3>
+        <h3><i class="fas fa-bolt"></i> Quick links</h3>
         <div class="control-grid">
-            <a href="<?php echo BASE_URL; ?>control/updateEditor" class="control-item">
-                <i class="fas fa-sync-alt"></i> Update editor
+            <a href="<?php echo BASE_URL; ?>prescription/list" class="control-item">
+                <i class="fas fa-list"></i> All prescriptions
             </a>
-            <a href="<?php echo BASE_URL; ?>control/editEditor" class="control-item">
-                <i class="fas fa-edit"></i> Edit editor
+            <a href="<?php echo BASE_URL; ?>medicine/alerts" class="control-item">
+                <i class="fas fa-exclamation-triangle"></i> Stock alerts
             </a>
-            <a href="<?php echo BASE_URL; ?>control/changeActivity" class="control-item">
-                <i class="fas fa-toggle-on"></i> Change status
-            </a>
-            <a href="<?php echo BASE_URL; ?>control/editSignature" class="control-item">
-                <i class="fas fa-signature"></i> Edit signature
-            </a>
-            <a href="<?php echo BASE_URL; ?>control/editActions" class="control-item">
-                <i class="fas fa-tasks"></i> Edit actions
-            </a>
-            <a href="<?php echo BASE_URL; ?>control/editAchievement" class="control-item">
-                <i class="fas fa-check-double"></i> Edit achievement
-            </a>
-            <a href="<?php echo BASE_URL; ?>control/editProduction" class="control-item">
-                <i class="fas fa-chart-line"></i> Edit production
+            <a href="<?php echo BASE_URL; ?>medicine/list" class="control-item">
+                <i class="fas fa-pills"></i> Medicines
             </a>
         </div>
     </div>

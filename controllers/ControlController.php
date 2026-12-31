@@ -23,8 +23,80 @@ class ControlController extends Controller
             'editAchievementPost' => [ROLE_ADMIN, ROLE_DOCTOR],
             'editProduction' => [ROLE_ADMIN, ROLE_PHARMACIST],
             'editProductionPost' => [ROLE_ADMIN, ROLE_PHARMACIST],
-            'api' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST]
+            'api' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
+            'staff' => [ROLE_ADMIN],
+            'toggleUser' => [ROLE_ADMIN],
+            'activityLog' => [ROLE_ADMIN]
         ];
+    }
+
+    // ==================== Staff management (users + roles) ====================
+    public function staff()
+    {
+        $pdo = Database::getInstance();
+        $staff = $pdo->query("
+            SELECT u.id, u.name, u.email, u.phone, u.is_active, u.last_login,
+                   GROUP_CONCAT(r.name ORDER BY r.name SEPARATOR ', ') AS roles
+            FROM users u
+            LEFT JOIN user_roles ur ON u.id = ur.user_id
+            LEFT JOIN roles r ON ur.role_id = r.id
+            GROUP BY u.id
+            ORDER BY u.name
+        ")->fetchAll();
+
+        $this->view('control.staff', ['staff' => $staff]);
+    }
+
+    /**
+     * Activate / deactivate a user account (cannot deactivate yourself)
+     */
+    public function toggleUser($id)
+    {
+        $id = validateId($id, 'control/staff');
+
+        if ((int)$id === (int)Auth::id()) {
+            Session::flash('error', 'You cannot deactivate your own account');
+            $this->redirect('control/staff');
+            return;
+        }
+
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare("SELECT is_active, name FROM users WHERE id = ?");
+        $stmt->execute([$id]);
+        $user = $stmt->fetch();
+
+        if (!$user) {
+            Session::flash('error', 'User not found');
+            $this->redirect('control/staff');
+            return;
+        }
+
+        $newState = $user->is_active ? 0 : 1;
+        $pdo->prepare("UPDATE users SET is_active = ? WHERE id = ?")
+            ->execute([$newState, $id]);
+
+        $this->logActivity(
+            $newState ? 'User activated' : 'User deactivated',
+            "{$user->name} (id $id)"
+        );
+
+        Session::flash('success', 'Account updated');
+        $this->redirect('control/staff');
+    }
+
+    // ==================== Activity log viewer ====================
+    public function activityLog()
+    {
+        $pdo = Database::getInstance();
+        $logs = $pdo->query("
+            SELECT l.*, u.name AS user_name
+            FROM activity_logs l
+            LEFT JOIN users u ON l.user_id = u.id
+            ORDER BY l.created_at DESC
+            LIMIT 200
+        ")->fetchAll();
+
+        $this->view('control.activity-log', ['logs' => $logs]);
     }
 
     // ==================== Add editor ====================

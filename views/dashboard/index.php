@@ -188,33 +188,22 @@
                     <li><a href="<?php echo BASE_URL; ?>prescription/list"><i class="fas fa-file-prescription"></i> Requests</a></li>
                     <li><a href="<?php echo BASE_URL; ?>pharmacy/queue"><i class="fas fa-pills"></i> Dispensing</a></li>
                     <li><a href="<?php echo BASE_URL; ?>report/evaluations"><i class="fas fa-star"></i> Evaluations</a></li>
-                    <li><a href="<?php echo BASE_URL; ?>report/movements"><i class="fas fa-truck"></i> Editor activity</a></li>
+                    <li><a href="<?php echo BASE_URL; ?>report/movements"><i class="fas fa-truck"></i> Stock movements</a></li>
                     <li><a href="<?php echo BASE_URL; ?>report"><i class="fas fa-chart-bar"></i> Reports</a></li>
                 </ul>
             </div>
         </div>
         <div class="card">
             <div class="card-header">
-                <h3><i class="fas fa-sliders-h"></i> Audit questions</h3>
+                <h3><i class="fas fa-tools"></i> Administration</h3>
             </div>
             <div class="card-body">
-                <!-- Replace static links with real links -->
-                <div class="control-grid">
+                <div class="control-grid" style="height:auto;">
                     <ul class="outputs-list">
-                        <li> <a href="<?php echo BASE_URL; ?>control/updateEditor" class="control-item"><i class="fa fa-file-edit"></i>Update editor </a> </li>
-                        <li><a href="<?php echo BASE_URL; ?>control/editEditor" class="control-item"> <i class="fa fa-edit"></i> Edit editor </a></li>
-                        <li><a href="<?php echo BASE_URL; ?>control/changeActivity" class="control-item"> <i class="fa fa-exchange"></i>Change status</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>control/editSignature" class="control-item"> <i class="fa fa-pen-nib"></i>Edit signature</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>control/editActions" class="control-item"> <i class="fa fa-edit"></i>Edit actions</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>control/editActions/type/1" class="control-item"> <i class="fa fa-edit"></i>Edit actions</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>control/editActions/type/2" class="control-item"> <i class="fa fa-edit"></i>Edit actions</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>control/editAchievement" class="control-item"> <i class="fa fa-edit"></i>Edit achievement</a></li>
-                        <a href="<?php echo BASE_URL; ?>control/editAchievement/1" class="control-item"> <i class="fa fa-edit"></i>Edit achievement</a>
-                        <a href="<?php echo BASE_URL; ?>control/editAchievement/2" class="control-item"> <i class="fa fa-edit"></i>Edit achievement</a>
-                        <a href="<?php echo BASE_URL; ?>control/editProduction" class="control-item"> <i class="fa fa-edit"></i>Edit production</a>
-                        <a href="<?php echo BASE_URL; ?>control/editProduction/1" class="control-item"> <i class="fa fa-edit"></i>Edit production</a>
-                        <a href="<?php echo BASE_URL; ?>control/editProduction/2" class="control-item"> <i class="fa fa-edit"></i>Edit production</a>
-                        <a href="<?php echo BASE_URL; ?>control/editProduction/3" class="control-item"> <i class="fa fa-edit"></i>Edit production</a>
+                        <li><a href="<?php echo BASE_URL; ?>control/staff"><i class="fas fa-users-cog"></i> Staff &amp; roles</a></li>
+                        <li><a href="<?php echo BASE_URL; ?>control/activityLog"><i class="fas fa-history"></i> Activity log</a></li>
+                        <li><a href="<?php echo BASE_URL; ?>billing/services"><i class="fas fa-list"></i> Service price list</a></li>
+                        <li><a href="<?php echo BASE_URL; ?>insurance/insurers"><i class="fas fa-shield-alt"></i> Insurers</a></li>
                     </ul>
                 </div>
             </div>
