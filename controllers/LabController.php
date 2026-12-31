@@ -16,15 +16,15 @@ class LabController extends Controller
 
     public function middleware()
     {
-        $labStaff = [ROLE_ADMIN, ROLE_LAB_TECHNICIAN];
+        $lab = ['perm:manage_lab'];
         return [
-            'list'       => array_merge($labStaff, [ROLE_DOCTOR]),
-            'create'     => [ROLE_ADMIN, ROLE_DOCTOR],
-            'store'      => [ROLE_ADMIN, ROLE_DOCTOR],
-            'views'      => array_merge($labStaff, [ROLE_DOCTOR]),
-            'collect'    => $labStaff,
-            'saveResult' => $labStaff,
-            'verify'     => $labStaff
+            'list'       => $lab,
+            'create'     => $lab,
+            'store'      => $lab,
+            'views'      => $lab,
+            'collect'    => $lab,
+            'saveResult' => $lab,
+            'verify'     => $lab
         ];
     }
 

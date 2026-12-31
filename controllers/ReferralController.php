@@ -14,12 +14,13 @@ class ReferralController extends Controller
 
     public function middleware()
     {
+        $perm = ['perm:manage_referrals'];
         return [
-            'list'         => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE, ROLE_SECRETARY],
-            'create'       => [ROLE_ADMIN, ROLE_DOCTOR],
-            'store'        => [ROLE_ADMIN, ROLE_DOCTOR],
-            'views'        => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE, ROLE_SECRETARY],
-            'updateStatus' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE]
+            'list'         => ['perm:manage_referrals', 'perm:view_patient_history'],
+            'create'       => $perm,
+            'store'        => $perm,
+            'views'        => ['perm:manage_referrals', 'perm:view_patient_history'],
+            'updateStatus' => ['perm:manage_referrals', 'perm:record_vitals']
         ];
     }
 

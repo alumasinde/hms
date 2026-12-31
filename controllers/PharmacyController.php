@@ -15,9 +15,9 @@ class PharmacyController extends Controller
     public function middleware()
     {
         return [
-            'queue' => [ROLE_PHARMACIST, ROLE_ADMIN],
-            'dispense' => [ROLE_PHARMACIST, ROLE_ADMIN],
-            'inventory' => [ROLE_PHARMACIST, ROLE_ADMIN]
+            'queue' => ['perm:dispense_medication'],
+            'dispense' => ['perm:dispense_medication'],
+            'inventory' => ['perm:manage_inventory']
         ];
     }
 

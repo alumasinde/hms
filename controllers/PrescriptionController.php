@@ -17,11 +17,11 @@ class PrescriptionController extends Controller
     public function middleware()
     {
         return [
-            'list' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
-            'create' => [ROLE_DOCTOR],
-            'store' => [ROLE_DOCTOR],
-            'view' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
-            'print' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST]
+            'list' => ['perm:view_prescription'],
+            'create' => ['perm:create_prescription'],
+            'store' => ['perm:create_prescription'],
+            'view' => ['perm:view_prescription'],
+            'print' => ['perm:view_prescription']
         ];
     }
 

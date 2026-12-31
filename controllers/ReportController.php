@@ -5,14 +5,15 @@ class ReportController extends Controller
 {
     public function middleware()
     {
+        $perm = ['perm:view_reports'];
         return [
-            'index' => [ROLE_ADMIN],
-            'consumption' => [ROLE_ADMIN],
-            'inventory' => [ROLE_ADMIN],
-            'prescriptions' => [ROLE_ADMIN],
-            'movements' => [ROLE_ADMIN],
-            'lowStock' => [ROLE_ADMIN],
-            'expiry' => [ROLE_ADMIN]
+            'index' => $perm,
+            'consumption' => $perm,
+            'inventory' => $perm,
+            'prescriptions' => $perm,
+            'movements' => $perm,
+            'lowStock' => $perm,
+            'expiry' => $perm
         ];
     }
 

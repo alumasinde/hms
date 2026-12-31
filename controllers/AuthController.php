@@ -7,7 +7,7 @@ class AuthController extends Controller
     {
         return [
             'login' => [],
-            'logout' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST, ROLE_SECRETARY]
+            'logout' => ['__auth']
         ];
     }
 

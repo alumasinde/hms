@@ -6,9 +6,9 @@ class ApiController extends Controller
     public function middleware()
     {
         return [
-            'searchMedicines' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
-            'checkMedicine' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
-            'getNotifications' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST, ROLE_SECRETARY]
+            'searchMedicines' => ['perm:manage_medicines', 'perm:view_prescription'],
+            'checkMedicine' => ['perm:manage_medicines', 'perm:view_prescription'],
+            'getNotifications' => ['__auth']
         ];
     }
 

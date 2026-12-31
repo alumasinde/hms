@@ -89,6 +89,17 @@ $statusBadge = [
                                     <?php elseif ($e->status === 'skipped'): ?>
                                         <a href="<?php echo BASE_URL; ?>queue/recall/<?php echo $e->id; ?>" class="btn-sm btn-primary"><i class="fas fa-undo"></i> Recall</a>
                                     <?php endif; ?>
+                                    <?php if (in_array($e->status, ['waiting','called','in-progress','skipped']) && $e->visit_id): ?>
+                                        <form method="POST" action="<?php echo BASE_URL; ?>queue/transfer/<?php echo $e->id; ?>" class="transfer-form">
+                                            <?php echo CSRF::field(); ?>
+                                            <select name="stage" onchange="this.form.submit()" title="Move to stage">
+                                                <option value="">Move to…</option>
+                                                <?php foreach ($stages as $s): if ($s === $e->stage) continue; ?>
+                                                    <option value="<?php echo $s; ?>"><?php echo $stageLabels[$s]; ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </form>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -116,6 +127,9 @@ $statusBadge = [
 .badge-info { background: #17a2b8; color: #fff; }
 .actions-cell { white-space: nowrap; }
 .actions-cell .btn-sm { margin-right: 4px; text-decoration: none; }
+.transfer-form { display: inline-block; margin-left: 6px; }
+.transfer-form select { padding: 6px 10px; border: 1px solid #ced4da; border-radius: 6px; font-size: 12px; color: #495057; background: #fff; cursor: pointer; }
+.transfer-form select:hover { border-color: #0066cc; }
 .empty-cell { text-align: center; padding: 30px; color: #6c757d; }
 .muted { color: #6c757d; }
 </style>

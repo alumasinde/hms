@@ -97,6 +97,84 @@ class QueueEntry extends Model
     }
 
     /**
+     * Decide the next stage when an entry is completed, based on
+     * the visit's outstanding work (labs waiting verification,
+     * prescriptions awaiting dispensing, unpaid invoices).
+     */
+    public function nextStageFor($entry)
+    {
+        $visitId = $entry->visit_id;
+        switch ($entry->stage) {
+            case 'registration':
+                return 'triage';
+            case 'triage':
+                return 'consultation';
+            case 'consultation':
+                if ($visitId && $this->countPendingLabRequests($visitId) > 0) return 'laboratory';
+                if ($visitId && $this->countPendingPrescriptions($visitId) > 0) return 'pharmacy';
+                return 'billing';
+            case 'laboratory':
+            case 'radiology':
+                return 'consultation';
+            case 'pharmacy':
+                return 'billing';
+            case 'billing':
+                return 'checkout';
+            default:
+                return null; // checkout = discharged
+        }
+    }
+
+    public function countPendingLabRequests($visitId)
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*) AS c FROM lab_requests
+             WHERE visit_id = :v AND status NOT IN ('verified','cancelled')"
+        );
+        $stmt->execute(['v' => $visitId]);
+        return (int)$stmt->fetch()->c;
+    }
+
+    public function countPendingPrescriptions($visitId)
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*) AS c FROM prescriptions
+             WHERE visit_id = :v AND status IN ('pending','partial')"
+        );
+        $stmt->execute(['v' => $visitId]);
+        return (int)$stmt->fetch()->c;
+    }
+
+    /**
+     * Move an active entry to a different stage (manual transfer).
+     * Closes the current entry and opens a new one at $stage.
+     */
+    public function transfer($entryId, $stage, $priority = null)
+    {
+        $entry = $this->find($entryId);
+        if (!$entry || !in_array($entry->status, ['waiting','called','in-progress','skipped'])) {
+            return false;
+        }
+        if ($entry->stage === $stage) return (int)$entry->id;
+
+        $this->setStatus($entry->id, 'done', ['completed_at' => date('Y-m-d H:i:s')]);
+
+        $deptId = $this->departmentForStage($stage) ?: $entry->department_id;
+        $date = date('Y-m-d');
+        return $this->create([
+            'organization_id' => $entry->organization_id,
+            'patient_id' => $entry->patient_id,
+            'visit_id' => $entry->visit_id,
+            'department_id' => $deptId,
+            'queue_no' => $this->nextQueueNo($entry->organization_id, $deptId, $date),
+            'queue_date' => $date,
+            'stage' => $stage,
+            'priority' => $priority ?: $entry->priority,
+            'status' => 'waiting'
+        ]);
+    }
+
+    /**
      * Department id for a queue stage, matched by name
      * (laboratory -> Laboratory, pharmacy -> Pharmacy), or null.
      */

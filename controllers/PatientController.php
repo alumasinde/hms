@@ -110,14 +110,14 @@ class PatientController extends Controller
 
     public function middleware()
     {
-        $clinical = [ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE];
+        $clinical = ['perm:create_visit', 'perm:create_patient'];
         return [
-            'list' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY, ROLE_NURSE],
-            'create' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY],
-            'store' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY],
-            'views' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY, ROLE_NURSE, ROLE_CASHIER],
-            'edit' => [ROLE_ADMIN, ROLE_DOCTOR],
-            'update' => [ROLE_ADMIN, ROLE_DOCTOR],
+            'list' => ['perm:view_patient_history', 'perm:create_patient'],
+            'create' => ['perm:create_patient'],
+            'store' => ['perm:create_patient'],
+            'views' => ['perm:view_patient_history', 'perm:manage_billing'],
+            'edit' => ['perm:create_patient'],
+            'update' => ['perm:create_patient'],
             'addKin' => $clinical,
             'deleteKin' => $clinical,
             'addAllergy' => $clinical,

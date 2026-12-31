@@ -15,14 +15,14 @@ class VisitController extends Controller
     public function middleware()
     {
         return [
-            'create' => [ROLE_DOCTOR, ROLE_ADMIN],
-            'store' => [ROLE_DOCTOR, ROLE_ADMIN],
-            'view' => [ROLE_DOCTOR, ROLE_ADMIN, ROLE_NURSE],
-            'views' => [ROLE_DOCTOR, ROLE_ADMIN, ROLE_NURSE],
-            'list' => [ROLE_DOCTOR, ROLE_ADMIN, ROLE_NURSE],
-            'updateStatus' => [ROLE_DOCTOR],
-            'triage' => [ROLE_NURSE, ROLE_DOCTOR, ROLE_ADMIN],
-            'storeTriage' => [ROLE_NURSE, ROLE_DOCTOR, ROLE_ADMIN]
+            'create' => ['perm:create_visit'],
+            'store' => ['perm:create_visit'],
+            'view' => ['perm:view_patient_history', 'perm:create_visit'],
+            'views' => ['perm:view_patient_history', 'perm:create_visit'],
+            'list' => ['perm:view_patient_history', 'perm:create_visit'],
+            'updateStatus' => ['perm:create_visit'],
+            'triage' => ['perm:record_vitals', 'perm:create_visit'],
+            'storeTriage' => ['perm:record_vitals', 'perm:create_visit']
         ];
     }
 

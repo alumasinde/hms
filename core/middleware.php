@@ -43,18 +43,47 @@ class Middleware
 
 
 
-    public static function requir_Any_role($roles)
+    /**
+     * Gate by roles and/or permissions. Entries may be:
+     *   '__auth'  - any authenticated user
+     *   'perm:x'  - permission key checked via Auth::can (dynamic, role-agnostic)
+     *   other     - role name checked via Auth::hasAnyRole
+     * Access is granted if ANY entry matches.
+     */
+    public static function requir_Any_role($rules)
     {
-        if (!is_array($roles) || empty($roles)) {
+        if (!is_array($rules) || empty($rules)) {
             error_log("Middleware error: invalid roles array");
             self::forbidden('Permissions error');
             return;
         }
 
         self::requir_auth();
-        if (!Auth::hasAnyRole($roles)) {
-            self::forbidden('You do not have permission to access this page');
+
+        if (in_array('__auth', $rules, true)) {
+            return;
         }
+
+        $roles = [];
+        $perms = [];
+        foreach ($rules as $r) {
+            if (is_string($r) && strpos($r, 'perm:') === 0) {
+                $perms[] = substr($r, 5);
+            } else {
+                $roles[] = $r;
+            }
+        }
+
+        if ($roles && Auth::hasAnyRole($roles)) {
+            return;
+        }
+        foreach ($perms as $p) {
+            if (Auth::can($p)) {
+                return;
+            }
+        }
+
+        self::forbidden('You do not have permission to access this page');
     }
 
 

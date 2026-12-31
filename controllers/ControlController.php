@@ -26,7 +26,9 @@ class ControlController extends Controller
             'api' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
             'staff' => [ROLE_ADMIN],
             'toggleUser' => [ROLE_ADMIN],
-            'activityLog' => [ROLE_ADMIN]
+            'activityLog' => [ROLE_ADMIN],
+            'roles' => [ROLE_ADMIN],
+            'saveRolePermissions' => [ROLE_ADMIN]
         ];
     }
 
@@ -97,6 +99,70 @@ class ControlController extends Controller
         ")->fetchAll();
 
         $this->view('control.activity-log', ['logs' => $logs]);
+    }
+
+    // ==================== Roles & permissions ====================
+    /**
+     * Role -> permission matrix editor
+     */
+    public function roles()
+    {
+        $pdo = Database::getInstance();
+        $roles = $pdo->query("SELECT id, name FROM roles ORDER BY name")->fetchAll();
+        $permissions = $pdo->query("SELECT id, key_name, description FROM permissions ORDER BY key_name")->fetchAll();
+
+        $assigned = [];
+        foreach ($pdo->query("SELECT role_id, permission_id FROM role_permissions")->fetchAll() as $rp) {
+            $assigned[$rp->role_id][$rp->permission_id] = true;
+        }
+
+        $this->view('control.roles', [
+            'roles' => $roles,
+            'permissions' => $permissions,
+            'assigned' => $assigned
+        ]);
+    }
+
+    /**
+     * Save one role's permission set (checkbox list of permission ids)
+     */
+    public function saveRolePermissions($roleId)
+    {
+        $roleId = validateId($roleId, 'control/roles');
+        $pdo = Database::getInstance();
+
+        $role = $pdo->prepare("SELECT name FROM roles WHERE id = ?");
+        $role->execute([$roleId]);
+        $role = $role->fetch();
+        if (!$role) {
+            Session::flash('error', 'Role not found');
+            $this->redirect('control/roles');
+            return;
+        }
+
+        $permIds = array_map('intval', $_POST['permissions'] ?? []);
+        $validIds = array_column(
+            $pdo->query("SELECT id FROM permissions")->fetchAll(),
+            'id'
+        );
+        $permIds = array_values(array_intersect($permIds, $validIds));
+
+        try {
+            $pdo->beginTransaction();
+            $pdo->prepare("DELETE FROM role_permissions WHERE role_id = ?")->execute([$roleId]);
+            $stmt = $pdo->prepare("INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)");
+            foreach ($permIds as $pid) {
+                $stmt->execute([$roleId, $pid]);
+            }
+            $pdo->commit();
+            $this->logActivity('Role permissions updated', "{$role->name}: " . count($permIds) . ' permissions');
+            Session::flash('success', "Permissions updated for {$role->name}");
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            error_log('Role permissions save failed: ' . $e->getMessage());
+            Session::flash('error', 'Could not update permissions');
+        }
+        $this->redirect('control/roles');
     }
 
     // ==================== Add editor ====================

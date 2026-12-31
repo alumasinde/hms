@@ -16,11 +16,11 @@ class InsuranceController extends Controller
 
     public function middleware()
     {
-        $staff = [ROLE_ADMIN, ROLE_CASHIER, ROLE_SECRETARY];
+        $staff = ['perm:manage_insurance'];
         return [
             'insurers'         => $staff,
-            'storeInsurer'     => [ROLE_ADMIN],
-            'updateInsurer'    => [ROLE_ADMIN],
+            'storeInsurer'     => $staff,
+            'updateInsurer'    => $staff,
             'assign'           => $staff,
             'storeAssignment'  => $staff,
             'toggleAssignment' => $staff,

@@ -9,9 +9,9 @@ class DashboardController extends Controller
     public function middleware()
     {
         return [
-            'index' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST, ROLE_SECRETARY],
-            'stats' => [ROLE_ADMIN],
-            'reports' => [ROLE_ADMIN, ROLE_DOCTOR]
+            'index' => ['__auth'],
+            'stats' => ['perm:view_reports'],
+            'reports' => ['perm:view_reports']
         ];
     }
 
@@ -51,7 +51,8 @@ class DashboardController extends Controller
                 'weeklyAverage' => '30',
                 'snapshot' => [
                     'visits' => 0, 'in_queue' => 0, 'lab_pending' => 0,
-                    'unpaid' => 0, 'collected' => 0
+                    'unpaid' => 0, 'collected' => 0, 'appointments' => 0,
+                    'claims' => 0, 'referrals' => 0, 'rx_pending' => 0
                 ],
                 'facilityName' => '',
                 'weeklySeries' => [],
@@ -103,12 +104,42 @@ class DashboardController extends Controller
         $stmt->execute(['o' => $orgId]);
         $collected = $stmt->fetch()->t;
 
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) AS c FROM appointments
+             WHERE organization_id = :o AND DATE(scheduled_at) = CURDATE()
+               AND status IN ('scheduled','confirmed')"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $appts = $stmt->fetch()->c;
+
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) AS c FROM insurance_claims
+             WHERE organization_id = :o AND status IN ('draft','submitted')"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $claims = $stmt->fetch()->c;
+
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) AS c FROM referrals
+             WHERE organization_id = :o AND status = 'issued'"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $referrals = $stmt->fetch()->c;
+
+        $rxPending = $pdo->query(
+            "SELECT COUNT(*) AS c FROM prescriptions WHERE status = 'pending'"
+        )->fetch()->c;
+
         return [
             'visits' => (int)$visits,
             'in_queue' => (int)$inQueue,
             'lab_pending' => (int)$labPending,
             'unpaid' => (float)$unpaid,
-            'collected' => (float)$collected
+            'collected' => (float)$collected,
+            'appointments' => (int)$appts,
+            'claims' => (int)$claims,
+            'referrals' => (int)$referrals,
+            'rx_pending' => (int)$rxPending
         ];
     }
 

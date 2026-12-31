@@ -18,7 +18,7 @@ class BillingController extends Controller
 
     public function middleware()
     {
-        $billing = [ROLE_ADMIN, ROLE_CASHIER, ROLE_SECRETARY];
+        $billing = ['perm:manage_billing'];
         return [
             'list'          => $billing,
             'create'        => $billing,
@@ -26,10 +26,10 @@ class BillingController extends Controller
             'views'         => $billing,
             'pay'           => $billing,
             'receipt'       => $billing,
-            'cancel'        => [ROLE_ADMIN, ROLE_CASHIER],
+            'cancel'        => $billing,
             'services'      => $billing,
-            'storeService'  => [ROLE_ADMIN, ROLE_CASHIER],
-            'updateService' => [ROLE_ADMIN, ROLE_CASHIER],
+            'storeService'  => $billing,
+            'updateService' => $billing,
             'payments'      => $billing
         ];
     }

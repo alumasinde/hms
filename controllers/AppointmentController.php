@@ -16,13 +16,13 @@ class AppointmentController extends Controller
 
     public function middleware()
     {
-        $staff = [ROLE_ADMIN, ROLE_SECRETARY, ROLE_NURSE];
+        $perm = ['perm:manage_appointments'];
         return [
-            'list'         => array_merge($staff, [ROLE_DOCTOR]),
-            'create'       => $staff,
-            'store'        => $staff,
-            'checkin'      => $staff,
-            'updateStatus' => $staff
+            'list'         => $perm,
+            'create'       => $perm,
+            'store'        => $perm,
+            'checkin'      => $perm,
+            'updateStatus' => $perm
         ];
     }
 

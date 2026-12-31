@@ -12,14 +12,15 @@ class QueueController extends Controller
 
     public function middleware()
     {
-        $roles = [ROLE_ADMIN, ROLE_SECRETARY, ROLE_NURSE, ROLE_DOCTOR];
+        $perm = ['perm:manage_queue'];
         return [
-            'board'    => $roles,
-            'call'     => $roles,
-            'start'    => $roles,
-            'complete' => $roles,
-            'skip'     => $roles,
-            'recall'   => $roles
+            'board'    => $perm,
+            'call'     => $perm,
+            'start'    => $perm,
+            'complete' => $perm,
+            'transfer' => $perm,
+            'skip'     => $perm,
+            'recall'   => $perm
         ];
     }
 
@@ -71,15 +72,51 @@ class QueueController extends Controller
     }
 
     /**
-     * Mark service done
+     * Mark service done and route the patient to the next stage
+     * based on their outstanding work (pending labs, prescriptions)
      */
     public function complete($id)
     {
         $id = validateId($id, 'queue/board');
-        $this->queueModel->setStatus($id, 'done', [
-            'completed_at' => date('Y-m-d H:i:s')
-        ]);
-        Session::flash('success', 'Queue entry completed');
+        $entry = $this->queueModel->find($id);
+        if (!$entry) {
+            $this->redirect('queue/board');
+            return;
+        }
+
+        $next = $this->queueModel->nextStageFor($entry);
+        if ($next) {
+            $this->queueModel->transfer($id, $next);
+            Session::flash('success', 'Done; patient moved to ' . ucfirst($next));
+        } else {
+            $this->queueModel->setStatus($id, 'done', [
+                'completed_at' => date('Y-m-d H:i:s')
+            ]);
+            Session::flash('success', 'Queue entry completed; patient discharged');
+        }
+        $this->redirect('queue/board');
+    }
+
+    /**
+     * Manually move a patient to another stage
+     */
+    public function transfer($id)
+    {
+        $id = validateId($id, 'queue/board');
+        $stage = $_POST['stage'] ?? '';
+        $valid = ['registration','triage','consultation','laboratory','radiology','pharmacy','billing','checkout'];
+
+        if (!in_array($stage, $valid)) {
+            Session::flash('error', 'Invalid destination stage');
+            $this->redirect('queue/board');
+            return;
+        }
+
+        if ($this->queueModel->transfer($id, $stage)) {
+            Session::flash('success', 'Patient moved to ' . ucfirst($stage));
+        } else {
+            Session::flash('error', 'Could not move this queue entry');
+        }
         $this->redirect('queue/board');
     }
 

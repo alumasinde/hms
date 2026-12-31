@@ -12,13 +12,13 @@ class MedicineController extends Controller
     public function middleware()
     {
         return [
-            'list' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
-            'create' => [ROLE_ADMIN, ROLE_PHARMACIST],
-            'store' => [ROLE_ADMIN, ROLE_PHARMACIST],
-            'addStock' => [ROLE_ADMIN, ROLE_PHARMACIST],
-            'alerts' => [ROLE_ADMIN, ROLE_PHARMACIST],
-            'edit' => [ROLE_ADMIN, ROLE_PHARMACIST],
-            'update' => [ROLE_ADMIN, ROLE_PHARMACIST]
+            'list' => ['perm:manage_medicines', 'perm:view_prescription'],
+            'create' => ['perm:manage_medicines'],
+            'store' => ['perm:manage_medicines'],
+            'addStock' => ['perm:manage_medicines', 'perm:manage_inventory'],
+            'alerts' => ['perm:manage_medicines', 'perm:manage_inventory'],
+            'edit' => ['perm:manage_medicines'],
+            'update' => ['perm:manage_medicines']
         ];
     }
 

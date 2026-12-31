@@ -14,51 +14,38 @@
         </div>
     </div>
 
-    <!-- Stats cards -->
+    <!-- Stats cards, gated by permission -->
+    <?php
+    $cards = [
+        ['perm' => 'create_visit',          'icon' => 'fa-stethoscope',            'value' => $snapshot['visits'] ?? 0,                              'label' => 'Visits today',          'url' => 'visit/list'],
+        ['perm' => 'manage_queue',          'icon' => 'fa-users',                  'value' => $snapshot['in_queue'] ?? 0,                            'label' => 'In queue now',          'url' => 'queue/board'],
+        ['perm' => 'manage_appointments',   'icon' => 'fa-calendar-check',         'value' => $snapshot['appointments'] ?? 0,                        'label' => 'Appointments today',    'url' => 'appointment/list'],
+        ['perm' => 'manage_lab',            'icon' => 'fa-flask',                  'value' => $snapshot['lab_pending'] ?? 0,                         'label' => 'Lab tests pending',     'url' => 'lab/list'],
+        ['perm' => 'dispense_medication',   'icon' => 'fa-prescription',           'value' => $snapshot['rx_pending'] ?? 0,                          'label' => 'Pending prescriptions', 'url' => 'pharmacy/queue'],
+        ['perm' => 'manage_billing',        'icon' => 'fa-money-bill-wave',        'value' => 'KES ' . number_format($snapshot['collected'] ?? 0),   'label' => 'Collected today',       'url' => 'billing/payments'],
+        ['perm' => 'manage_billing',        'icon' => 'fa-file-invoice-dollar',    'value' => 'KES ' . number_format($snapshot['unpaid'] ?? 0),      'label' => 'Unpaid balance',        'url' => 'billing/list'],
+        ['perm' => 'manage_insurance',      'icon' => 'fa-shield-alt',             'value' => $snapshot['claims'] ?? 0,                              'label' => 'Open claims',           'url' => 'insurance/claims'],
+        ['perm' => 'manage_referrals',      'icon' => 'fa-share-square',           'value' => $snapshot['referrals'] ?? 0,                           'label' => 'Referrals awaiting',    'url' => 'referral/list'],
+        ['perm' => 'manage_medicines',      'icon' => 'fa-boxes',                  'value' => $totalItems ?? 0,                                      'label' => 'Catalogue items',       'url' => 'medicine/list'],
+    ];
+    ?>
     <div class="stats-grid">
-        <a class="stat-card" href="<?php echo BASE_URL; ?>visit/list">
-            <div class="stat-icon">
-                <i class="fas fa-stethoscope"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo $snapshot['visits'] ?? 0; ?></h3>
-                <p>Visits today</p>
-            </div>
-        </a>
-
-        <a class="stat-card" href="<?php echo BASE_URL; ?>queue/board">
-            <div class="stat-icon">
-                <i class="fas fa-users"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo $snapshot['in_queue'] ?? 0; ?></h3>
-                <p>In queue now</p>
-            </div>
-        </a>
-
-        <a class="stat-card" href="<?php echo BASE_URL; ?>billing/payments">
-            <div class="stat-icon">
-                <i class="fas fa-money-bill-wave"></i>
-            </div>
-            <div class="stat-details">
-                <h3>KES <?php echo number_format($snapshot['collected'] ?? 0, 0); ?></h3>
-                <p>Collected today</p>
-            </div>
-        </a>
-
-        <a class="stat-card" href="<?php echo BASE_URL; ?>pharmacy/queue">
-            <div class="stat-icon">
-                <i class="fas fa-prescription"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo $pendingPrescriptions ?? 0; ?></h3>
-                <p>Pending prescriptions</p>
-            </div>
-        </a>
+        <?php foreach ($cards as $card): if (!Auth::can($card['perm'])) continue; ?>
+            <a class="stat-card" href="<?php echo BASE_URL . $card['url']; ?>">
+                <div class="stat-icon">
+                    <i class="fas <?php echo $card['icon']; ?>"></i>
+                </div>
+                <div class="stat-details">
+                    <h3><?php echo $card['value']; ?></h3>
+                    <p><?php echo $card['label']; ?></p>
+                </div>
+            </a>
+        <?php endforeach; ?>
     </div>
 
     <!-- Charts -->
     <div class="charts-grid">
+        <?php if (Auth::can('view_prescription') || Auth::can('dispense_medication')): ?>
         <div class="card">
             <div class="card-header">
                 <h3><i class="fas fa-chart-column"></i> Prescriptions, last 7 days</h3>
@@ -100,6 +87,8 @@
             </div>
         </div>
 
+        <?php endif; ?>
+        <?php if (Auth::can('manage_inventory') || Auth::can('manage_medicines')): ?>
         <div class="card">
             <div class="card-header">
                 <h3><i class="fas fa-chart-pie"></i> Stock status</h3>
@@ -145,6 +134,7 @@
                 <?php endif; ?>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 
     <div class="card">
@@ -179,20 +169,44 @@
 
     <!-- Main outputs -->
     <div class="outputs-grid hidden-scroll">
+        <?php
+        $opPerms = ['manage_queue','manage_appointments','manage_lab','dispense_medication','manage_billing','manage_referrals','view_reports'];
+        $hasOps = false;
+        foreach ($opPerms as $p) { if (Auth::can($p)) { $hasOps = true; break; } }
+        ?>
+        <?php if ($hasOps): ?>
         <div class="card">
             <div class="card-header">
                 <h3><i class="fas fa-clipboard-list"></i> Operations</h3>
             </div>
             <div class="card-body">
                 <ul class="outputs-list">
-                    <li><a href="<?php echo BASE_URL; ?>queue/board"><i class="fas fa-users"></i> Patient queue</a></li>
-                    <li><a href="<?php echo BASE_URL; ?>lab/list"><i class="fas fa-flask"></i> Lab worklist</a></li>
-                    <li><a href="<?php echo BASE_URL; ?>pharmacy/queue"><i class="fas fa-pills"></i> Dispensing</a></li>
-                    <li><a href="<?php echo BASE_URL; ?>billing/list"><i class="fas fa-file-invoice-dollar"></i> Billing</a></li>
-                    <li><a href="<?php echo BASE_URL; ?>report"><i class="fas fa-chart-bar"></i> Reports</a></li>
+                    <?php if (Auth::can('manage_queue')): ?>
+                        <li><a href="<?php echo BASE_URL; ?>queue/board"><i class="fas fa-users"></i> Patient queue</a></li>
+                    <?php endif; ?>
+                    <?php if (Auth::can('manage_appointments')): ?>
+                        <li><a href="<?php echo BASE_URL; ?>appointment/list"><i class="fas fa-calendar-check"></i> Appointments</a></li>
+                    <?php endif; ?>
+                    <?php if (Auth::can('manage_lab')): ?>
+                        <li><a href="<?php echo BASE_URL; ?>lab/list"><i class="fas fa-flask"></i> Lab worklist</a></li>
+                    <?php endif; ?>
+                    <?php if (Auth::can('dispense_medication')): ?>
+                        <li><a href="<?php echo BASE_URL; ?>pharmacy/queue"><i class="fas fa-pills"></i> Dispensing</a></li>
+                    <?php endif; ?>
+                    <?php if (Auth::can('manage_billing')): ?>
+                        <li><a href="<?php echo BASE_URL; ?>billing/list"><i class="fas fa-file-invoice-dollar"></i> Billing</a></li>
+                    <?php endif; ?>
+                    <?php if (Auth::can('manage_referrals')): ?>
+                        <li><a href="<?php echo BASE_URL; ?>referral/list"><i class="fas fa-share-square"></i> Referrals</a></li>
+                    <?php endif; ?>
+                    <?php if (Auth::can('view_reports')): ?>
+                        <li><a href="<?php echo BASE_URL; ?>report"><i class="fas fa-chart-bar"></i> Reports</a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
         </div>
+        <?php endif; ?>
+        <?php if (Auth::can('manage_users') || Auth::can('manage_settings') || Auth::can('manage_insurance')): ?>
         <div class="card">
             <div class="card-header">
                 <h3><i class="fas fa-tools"></i> Administration</h3>
@@ -200,14 +214,22 @@
             <div class="card-body">
                 <div class="control-grid" style="height:auto;">
                     <ul class="outputs-list">
-                        <li><a href="<?php echo BASE_URL; ?>control/staff"><i class="fas fa-users-cog"></i> Staff &amp; roles</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>control/activityLog"><i class="fas fa-history"></i> Activity log</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>billing/services"><i class="fas fa-list"></i> Service price list</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>insurance/insurers"><i class="fas fa-shield-alt"></i> Insurers</a></li>
+                        <?php if (Auth::can('manage_users')): ?>
+                            <li><a href="<?php echo BASE_URL; ?>control/staff"><i class="fas fa-users-cog"></i> Staff &amp; accounts</a></li>
+                            <li><a href="<?php echo BASE_URL; ?>control/roles"><i class="fas fa-user-tag"></i> Roles &amp; permissions</a></li>
+                            <li><a href="<?php echo BASE_URL; ?>control/activityLog"><i class="fas fa-history"></i> Activity log</a></li>
+                        <?php endif; ?>
+                        <?php if (Auth::can('manage_settings')): ?>
+                            <li><a href="<?php echo BASE_URL; ?>billing/services"><i class="fas fa-list"></i> Service price list</a></li>
+                        <?php endif; ?>
+                        <?php if (Auth::can('manage_insurance')): ?>
+                            <li><a href="<?php echo BASE_URL; ?>insurance/insurers"><i class="fas fa-shield-alt"></i> Insurers</a></li>
+                        <?php endif; ?>
                     </ul>
                 </div>
             </div>
         </div>
+        <?php endif; ?>
 
         <div class="card">
             <div class="card-header">
