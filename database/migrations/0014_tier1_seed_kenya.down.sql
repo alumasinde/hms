@@ -25,6 +25,6 @@ DELETE FROM `lab_tests` WHERE `id` BETWEEN 1 AND 15;
 DELETE FROM `service_catalogue` WHERE `id` BETWEEN 1 AND 9;
 DELETE FROM `user_roles` WHERE `user_id` BETWEEN 7 AND 8;
 DELETE FROM `users` WHERE `id` BETWEEN 7 AND 8;
-DELETE FROM `role_permissions` WHERE `role_id` BETWEEN 7 AND 8 OR `permission_id` BETWEEN 13 AND 19;
-DELETE FROM `permissions` WHERE `id` BETWEEN 13 AND 19;
+DELETE FROM `role_permissions` WHERE `role_id` BETWEEN 7 AND 8 OR `permission_id` BETWEEN 13 AND 20;
+DELETE FROM `permissions` WHERE `id` BETWEEN 13 AND 20;
 DELETE FROM `roles` WHERE `id` BETWEEN 7 AND 8;

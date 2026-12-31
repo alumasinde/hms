@@ -10,11 +10,12 @@ class Prescription extends Model
      */
     public function create($data)
     {
-        $sql = "INSERT INTO prescriptions (patient_id, doctor_id, status, notes, created_at) 
-                VALUES (:patient_id, :doctor_id, :status, :notes, NOW())";
+        $sql = "INSERT INTO prescriptions (patient_id, visit_id, doctor_id, status, notes, created_at)
+                VALUES (:patient_id, :visit_id, :doctor_id, :status, :notes, NOW())";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
             'patient_id' => $data['patient_id'],
+            'visit_id' => $data['visit_id'] ?? null,
             'doctor_id' => $data['doctor_id'],
             'status' => $data['status'] ?? 'pending',
             'notes' => $data['notes'] ?? null

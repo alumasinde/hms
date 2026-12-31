@@ -249,6 +249,12 @@ class BillingController extends Controller
 
             $this->invoiceModel->refreshTotals($id);
 
+            // Fully paid: send the patient to checkout
+            $fresh = $this->invoiceModel->find($id);
+            if ($fresh && $fresh->status === 'paid' && $fresh->visit_id) {
+                (new QueueEntry())->advance($fresh->visit_id, 'checkout', $orgId);
+            }
+
             $pdo->commit();
             Session::flash('success', "Payment recorded: receipt $receiptNo");
         } catch (Exception $e) {

@@ -16,45 +16,45 @@
 
     <!-- Stats cards -->
     <div class="stats-grid">
-        <div class="stat-card">
+        <a class="stat-card" href="<?php echo BASE_URL; ?>visit/list">
             <div class="stat-icon">
-                <i class="fas fa-calendar-check"></i>
+                <i class="fas fa-stethoscope"></i>
             </div>
             <div class="stat-details">
-                <h3><?php echo $todayPrescriptions ?? 0; ?></h3>
-                <p>Dispensed today</p>
+                <h3><?php echo $snapshot['visits'] ?? 0; ?></h3>
+                <p>Visits today</p>
             </div>
-        </div>
+        </a>
 
-        <div class="stat-card">
+        <a class="stat-card" href="<?php echo BASE_URL; ?>queue/board">
             <div class="stat-icon">
-                <i class="fas fa-clock"></i>
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-details">
+                <h3><?php echo $snapshot['in_queue'] ?? 0; ?></h3>
+                <p>In queue now</p>
+            </div>
+        </a>
+
+        <a class="stat-card" href="<?php echo BASE_URL; ?>billing/payments">
+            <div class="stat-icon">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <div class="stat-details">
+                <h3>KES <?php echo number_format($snapshot['collected'] ?? 0, 0); ?></h3>
+                <p>Collected today</p>
+            </div>
+        </a>
+
+        <a class="stat-card" href="<?php echo BASE_URL; ?>pharmacy/queue">
+            <div class="stat-icon">
+                <i class="fas fa-prescription"></i>
             </div>
             <div class="stat-details">
                 <h3><?php echo $pendingPrescriptions ?? 0; ?></h3>
-                <p>Open requests</p>
+                <p>Pending prescriptions</p>
             </div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-icon">
-                <i class="fas fa-boxes"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo $totalItems ?? 0; ?></h3>
-                <p>Total items</p>
-            </div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-icon">
-                <i class="fas fa-calendar-week"></i>
-            </div>
-            <div class="stat-details">
-                <h3><?php echo $weeklyAverage ?? '30'; ?></h3>
-                <p>This week's rate</p>
-            </div>
-        </div>
+        </a>
     </div>
 
     <!-- Charts -->
@@ -149,29 +149,29 @@
 
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-chart-line"></i> Requests impact</h3>
+            <h3><i class="fas fa-chart-line"></i> Today at a glance</h3>
         </div>
         <div class="card-body">
             <div class="impact-grid">
                 <div class="impact-item">
-                    <span class="impact-label">Requests:</span>
-                    <span class="impact-value"><?php echo $impact_row ?? 0; ?></span>
+                    <span class="impact-label">Visits today:</span>
+                    <span class="impact-value"><?php echo $snapshot['visits'] ?? 0; ?></span>
                 </div>
                 <div class="impact-item">
-                    <span class="impact-label">Quantity:</span>
-                    <span class="impact-value"><?php echo $impact_quantity ?? 0; ?></span>
+                    <span class="impact-label">In queue now:</span>
+                    <span class="impact-value"><?php echo $snapshot['in_queue'] ?? 0; ?></span>
                 </div>
                 <div class="impact-item">
-                    <span class="impact-label">Department:</span>
-                    <span class="impact-value"><?php echo $impact_department ?? 0; ?></span>
+                    <span class="impact-label">Lab tests pending:</span>
+                    <span class="impact-value"><?php echo $snapshot['lab_pending'] ?? 0; ?></span>
                 </div>
                 <div class="impact-item">
-                    <span class="impact-label">Category:</span>
-                    <span class="impact-value"><?php echo $impact_category ?? 0; ?></span>
+                    <span class="impact-label">Unpaid balance:</span>
+                    <span class="impact-value">KES <?php echo number_format($snapshot['unpaid'] ?? 0, 0); ?></span>
                 </div>
                 <div class="impact-item">
-                    <span class="impact-label">Rating:</span>
-                    <span class="impact-value"><?php echo $impact_rating ?? 0; ?></span>
+                    <span class="impact-label">Collected today:</span>
+                    <span class="impact-value">KES <?php echo number_format($snapshot['collected'] ?? 0, 0); ?></span>
                 </div>
             </div>
         </div>
@@ -181,14 +181,14 @@
     <div class="outputs-grid hidden-scroll">
         <div class="card">
             <div class="card-header">
-                <h3><i class="fas fa-clipboard-list"></i> Outputs</h3>
+                <h3><i class="fas fa-clipboard-list"></i> Operations</h3>
             </div>
             <div class="card-body">
                 <ul class="outputs-list">
-                    <li><a href="<?php echo BASE_URL; ?>prescription/list"><i class="fas fa-file-prescription"></i> Requests</a></li>
+                    <li><a href="<?php echo BASE_URL; ?>queue/board"><i class="fas fa-users"></i> Patient queue</a></li>
+                    <li><a href="<?php echo BASE_URL; ?>lab/list"><i class="fas fa-flask"></i> Lab worklist</a></li>
                     <li><a href="<?php echo BASE_URL; ?>pharmacy/queue"><i class="fas fa-pills"></i> Dispensing</a></li>
-                    <li><a href="<?php echo BASE_URL; ?>report/evaluations"><i class="fas fa-star"></i> Evaluations</a></li>
-                    <li><a href="<?php echo BASE_URL; ?>report/movements"><i class="fas fa-truck"></i> Stock movements</a></li>
+                    <li><a href="<?php echo BASE_URL; ?>billing/list"><i class="fas fa-file-invoice-dollar"></i> Billing</a></li>
                     <li><a href="<?php echo BASE_URL; ?>report"><i class="fas fa-chart-bar"></i> Reports</a></li>
                 </ul>
             </div>
@@ -211,30 +211,27 @@
 
         <div class="card">
             <div class="card-header">
-                <h3><i class="fas fa-tachometer-alt"></i> Quick indicators</h3>
+                <h3><i class="fas fa-tachometer-alt"></i> Session</h3>
             </div>
             <div class="card-body">
                 <div class="quick-indicators">
 
                     <div class="indicator">
-                        <span class="label">Current role:</span>
-
-                        <div class="dropdown-center">
-                            <span class="value"><?php echo implode(' || ', $_SESSION['user_roles'] ?? ['System administrator']); ?></span>
-                        </div>
-                    </div>
-                    <div class="indicator">
-                        <span class="label">Management:</span>
-
-                        <span class="value">Active</span>
-                        <i class="text-success  fa fa-circle-check">
-                        </i>
-                    </div>
-                    <div class="indicator">
-                        <span class="label">System administrator:</span>
+                        <span class="label">Signed in as:</span>
                         <span class="value"><?php echo htmlspecialchars($_SESSION['user_name'] ?? 'Admin'); ?></span>
-                        <i class="text-success fa fa-computer">
-                        </i>
+                    </div>
+                    <div class="indicator">
+                        <span class="label">Roles:</span>
+                        <span class="value role-chips">
+                            <?php foreach (($_SESSION['user_roles'] ?? []) as $r): ?>
+                                <span class="role-chip"><?php echo htmlspecialchars($r); ?></span>
+                            <?php endforeach; ?>
+                        </span>
+                    </div>
+                    <div class="indicator">
+                        <span class="label">Facility:</span>
+                        <span class="value"><?php echo htmlspecialchars($facilityName ?? ''); ?></span>
+                        <i class="text-success fa fa-circle-check"></i>
                     </div>
 
                 </div>
@@ -511,5 +508,32 @@
         color: #6c757d;
         font-size: 12px;
         opacity: 0.7;
+    }
+
+    a.stat-card {
+        text-decoration: none;
+        color: inherit;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    a.stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .role-chips {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .role-chip {
+        display: inline-block;
+        background: #eaf2fb;
+        color: #1c5a9e;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 12px;
+        font-weight: 600;
     }
 </style>

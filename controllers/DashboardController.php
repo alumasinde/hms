@@ -27,7 +27,6 @@ class DashboardController extends Controller
             // Fetch real data from the database
             $prescriptionModel = new Prescription();
             $medicineModel = new Medicine();
-            $impactData = $this->getImpactData();
 
             $data = [
                 'todayPrescriptions' => $prescriptionModel->getTodayCount(),
@@ -35,11 +34,8 @@ class DashboardController extends Controller
                 'totalItems' => count($medicineModel->getAllWithStock()),
                 'weeklyAverage' => $this->calculateWeeklyAverage(),
                 'recentActivities' => $this->getRecentActivities(),
-                'impact_row' => $impactData['row'],
-                'impact_quantity' => $impactData['quantity'],
-                'impact_department' => $impactData['department'],
-                'impact_category' => $impactData['category'],
-                'impact_rating' => $impactData['rating'],
+                'snapshot' => $this->getTodaySnapshot(),
+                'facilityName' => $this->getFacilityName(),
                 'weeklySeries' => $this->getWeeklySeries(),
                 'stockBuckets' => $this->getStockBuckets()
             ];
@@ -53,11 +49,11 @@ class DashboardController extends Controller
                 'pendingPrescriptions' => 0,
                 'totalItems' => 0,
                 'weeklyAverage' => '30',
-                'impact_row' => 0,
-                'impact_quantity' => 0,
-                'impact_department' => 0,
-                'impact_category' => 0,
-                'impact_rating' => 0,
+                'snapshot' => [
+                    'visits' => 0, 'in_queue' => 0, 'lab_pending' => 0,
+                    'unpaid' => 0, 'collected' => 0
+                ],
+                'facilityName' => '',
                 'weeklySeries' => [],
                 'stockBuckets' => ['good' => 0, 'low' => 0, 'critical' => 0]
             ]);
@@ -65,53 +61,67 @@ class DashboardController extends Controller
     }
 
     /**
-     * Fetch request impact data from the database
+     * Hospital-wide snapshot for today: visits, live queue,
+     * pending lab work, billing position and collections
      */
-    private function getImpactData()
+    private function getTodaySnapshot()
     {
         $pdo = Database::getInstance();
+        $orgId = (int)($_SESSION['organization_id'] ?? 0);
 
-        // 1. Row count (prescriptions created today)
-        $row = $pdo->query("SELECT COUNT(*) as count FROM prescriptions WHERE DATE(created_at) = CURDATE()")->fetch()->count;
+        $visits = $pdo->query(
+            "SELECT COUNT(*) AS c FROM visits WHERE DATE(visit_date) = CURDATE()"
+        )->fetch()->c;
 
-        // 2. Quantity (total prescribed medicine quantity today)
-        $quantity = $pdo->query("
-            SELECT COALESCE(SUM(pi.quantity), 0) as total
-            FROM prescription_items pi
-            JOIN prescriptions p ON pi.prescription_id = p.id
-            WHERE DATE(p.created_at) = CURDATE()
-        ")->fetch()->total;
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) AS c FROM queue_entries
+             WHERE organization_id = :o AND queue_date = CURDATE()
+               AND status IN ('waiting','called','in-progress')"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $inQueue = $stmt->fetch()->c;
 
-        // 3. Active departments (departments with prescriptions today)
-        $department = $pdo->query("
-            SELECT COUNT(DISTINCT v.department_id) as count
-            FROM visits v
-            JOIN prescriptions p ON v.id = p.visit_id
-            WHERE DATE(p.created_at) = CURDATE()
-        ")->fetch()->count;
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) AS c FROM lab_requests
+             WHERE organization_id = :o
+               AND status NOT IN ('verified','cancelled')"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $labPending = $stmt->fetch()->c;
 
-        // 4. Categories (distinct medicines prescribed today)
-        $category = $pdo->query("
-            SELECT COUNT(DISTINCT pi.medicine_id) as count
-            FROM prescription_items pi
-            JOIN prescriptions p ON pi.prescription_id = p.id
-            WHERE DATE(p.created_at) = CURDATE()
-        ")->fetch()->count;
+        $stmt = $pdo->prepare(
+            "SELECT COALESCE(SUM(balance), 0) AS b FROM invoices
+             WHERE organization_id = :o AND status IN ('open','partially-paid')"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $unpaid = $stmt->fetch()->b;
 
-        // 5. Rating (average of today's evaluations, if any)
-        $rating = $pdo->query("
-            SELECT COALESCE(AVG(e.rating), 0) as avg
-            FROM evaluations e
-            WHERE DATE(e.created_at) = CURDATE()
-        ")->fetch()->avg;
+        $stmt = $pdo->prepare(
+            "SELECT COALESCE(SUM(amount), 0) AS t FROM payments
+             WHERE organization_id = :o AND DATE(paid_at) = CURDATE()"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $collected = $stmt->fetch()->t;
 
         return [
-            'row' => $row,
-            'quantity' => $quantity,
-            'department' => $department > 0 ? $department : 1,
-            'category' => $category > 0 ? $category : 1,
-            'rating' => $rating > 0 ? round($rating, 1) : 5
+            'visits' => (int)$visits,
+            'in_queue' => (int)$inQueue,
+            'lab_pending' => (int)$labPending,
+            'unpaid' => (float)$unpaid,
+            'collected' => (float)$collected
         ];
+    }
+
+    private function getFacilityName()
+    {
+        $orgId = (int)($_SESSION['organization_id'] ?? 0);
+        if (!$orgId) return '';
+        $stmt = Database::getInstance()->prepare(
+            "SELECT name FROM organizations WHERE id = :o"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $row = $stmt->fetch();
+        return $row ? $row->name : '';
     }
 
     public function stats()

@@ -84,6 +84,9 @@
 
             <form method="POST" action="<?php echo BASE_URL; ?>prescription/store" id="prescriptionForm" class="prescription-form">
                 <?php echo CSRF::field(); ?>
+                <?php if (!empty($_GET['visit_id'])): ?>
+                    <input type="hidden" name="visit_id" value="<?php echo (int)$_GET['visit_id']; ?>">
+                <?php endif; ?>
 
                 <!-- Select patient -->
                 <div class="form-group">

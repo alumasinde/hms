@@ -98,10 +98,12 @@ class LabController extends Controller
 
             $requestNo = (new DocumentCounter())->next('lab_request', $orgId);
 
+            $visitId = ($_POST['visit_id'] ?? '') ?: null;
+
             $requestId = $this->requestModel->create([
                 'organization_id' => $orgId,
                 'request_no' => $requestNo,
-                'visit_id' => ($_POST['visit_id'] ?? '') ?: null,
+                'visit_id' => $visitId,
                 'patient_id' => $patientId,
                 'doctor_id' => Auth::id(),
                 'priority' => in_array($_POST['priority'] ?? '', ['routine', 'urgent', 'stat'])
@@ -112,6 +114,11 @@ class LabController extends Controller
 
             foreach ($testIds as $testId) {
                 $this->requestModel->addItem($requestId, (int)$testId);
+            }
+
+            if ($visitId) {
+                $queue = new QueueEntry();
+                $queue->advance($visitId, 'laboratory', $orgId, $queue->departmentForStage('laboratory'));
             }
 
             $pdo->commit();
@@ -233,6 +240,14 @@ class LabController extends Controller
             'verified_at' => date('Y-m-d H:i:s')
         ]);
         $this->requestModel->refreshStatus($item->request_id);
+
+        // All items verified: send the patient back to the doctor
+        $request = $this->requestModel->find($item->request_id);
+        if ($request && $request->status === 'verified' && $request->visit_id) {
+            $queue = new QueueEntry();
+            $queue->advance($request->visit_id, 'consultation', $_SESSION['organization_id'],
+                $queue->departmentForStage('consultation'));
+        }
 
         Session::flash('success', 'Result verified');
         $this->redirect('lab/views/' . $item->request_id);

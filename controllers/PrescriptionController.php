@@ -55,9 +55,12 @@ class PrescriptionController extends Controller
             $this->redirect('prescriptions/create');
         }
 
+        $visitId = ($_POST['visit_id'] ?? '') ?: null;
+
         // Create the prescription
         $prescriptionData = [
             'patient_id' => $patientId,
+            'visit_id' => $visitId,
             'doctor_id' => Auth::id(),
             'status' => STATUS_PENDING,
             'created_at' => date('Y-m-d H:i:s')
@@ -78,6 +81,13 @@ class PrescriptionController extends Controller
                 'quantity' => $item['quantity'] ?? 1,
                 'instructions' => $item['instructions'] ?? null
             ]);
+        }
+
+        // Move the patient to the pharmacy queue stage
+        if ($visitId && !empty($_SESSION['organization_id'])) {
+            $queue = new QueueEntry();
+            $queue->advance($visitId, 'pharmacy', $_SESSION['organization_id'],
+                $queue->departmentForStage('pharmacy'));
         }
 
         Session::flash('success', 'Prescription created successfully');

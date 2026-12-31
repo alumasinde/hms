@@ -21,17 +21,18 @@ INSERT INTO `permissions` (`id`, `key_name`, `description`) VALUES
 (16, 'manage_billing', 'Manage invoices and payments'),
 (17, 'manage_insurance', 'Manage insurers and claims'),
 (18, 'manage_referrals', 'Create and manage referrals'),
-(19, 'record_vitals', 'Record triage vital signs');
+(19, 'record_vitals', 'Record triage vital signs'),
+(20, 'verify_lab_results', 'Verify laboratory results (must differ from the result entry user)');
 
 -- ---------- Role -> permission map ----------
 INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
-(1, 13), (1, 14), (1, 15), (1, 16), (1, 17), (1, 18), (1, 19),
+(1, 13), (1, 14), (1, 15), (1, 16), (1, 17), (1, 18), (1, 19), (1, 20),
 (2, 13), (2, 15), (2, 18),
 (3, 13), (3, 14), (3, 16),
 (4, 14),
 (5, 14), (5, 19),
 (7, 14), (7, 16),
-(8, 14), (8, 15);
+(8, 14), (8, 15), (8, 20);
 
 -- ---------- Users ----------
 INSERT INTO `users` (`id`, `organization_id`, `name`, `phone`, `email`, `password`, `is_active`) VALUES

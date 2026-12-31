@@ -136,6 +136,11 @@ class PharmacyController extends Controller
                 throw new Exception("Failed to update prescription status");
             }
 
+            // Dispensed: send the patient to billing
+            if (!empty($prescription->visit_id) && !empty($_SESSION['organization_id'])) {
+                (new QueueEntry())->advance($prescription->visit_id, 'billing', $_SESSION['organization_id']);
+            }
+
             $pdo->commit();
 
             // Return a success response

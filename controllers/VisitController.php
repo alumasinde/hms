@@ -86,13 +86,20 @@ class VisitController extends Controller
             return;
         }
 
-        if ($this->visitModel->create($data)) {
+        $visitId = $this->visitModel->create($data);
+        if ($visitId) {
             Session::flash('success', 'Visit recorded successfully');
+            $queue = new QueueEntry();
+            $orgId = $_SESSION['organization_id'] ?? null;
 
             // Continue to a prescription if requested
             if (isset($_POST['create_prescription']) && $_POST['create_prescription'] == 1) {
-                $this->redirect('prescription/create?patient_id=' . $data['patient_id']);
+                $this->redirect('prescription/create?patient_id=' . $data['patient_id'] . '&visit_id=' . $visitId);
             } else {
+                // Consultation done with no prescription: send to billing
+                if ($orgId) {
+                    $queue->advance($visitId, 'billing', $orgId);
+                }
                 $this->redirect('patient/views/' . $data['patient_id']);
             }
         } else {

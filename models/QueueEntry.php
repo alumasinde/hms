@@ -62,4 +62,57 @@ class QueueEntry extends Model
         $data = array_merge(['status' => $status], $extra);
         return $this->update($id, $data);
     }
+
+    /**
+     * Move a visit to the next queue stage: closes the active entry
+     * and opens a new one at $toStage. Returns the new entry id.
+     */
+    public function advance($visitId, $toStage, $orgId, $departmentId = null, $priority = 'normal')
+    {
+        $stmt = $this->pdo->prepare("SELECT patient_id, department_id FROM visits WHERE id = :v");
+        $stmt->execute(['v' => $visitId]);
+        $visit = $stmt->fetch();
+        if (!$visit) return false;
+
+        $active = $this->getActiveByVisit($visitId);
+        if ($active) {
+            if ($active->stage === $toStage) return (int)$active->id;
+            $this->setStatus($active->id, 'done', ['completed_at' => date('Y-m-d H:i:s')]);
+            if (!$departmentId) $departmentId = $active->department_id;
+        }
+        if (!$departmentId) $departmentId = $visit->department_id ?: 1;
+
+        $date = date('Y-m-d');
+        return $this->create([
+            'organization_id' => $orgId,
+            'patient_id' => $visit->patient_id,
+            'visit_id' => $visitId,
+            'department_id' => $departmentId,
+            'queue_no' => $this->nextQueueNo($orgId, $departmentId, $date),
+            'queue_date' => $date,
+            'stage' => $toStage,
+            'priority' => $priority,
+            'status' => 'waiting'
+        ]);
+    }
+
+    /**
+     * Department id for a queue stage, matched by name
+     * (laboratory -> Laboratory, pharmacy -> Pharmacy), or null.
+     */
+    public function departmentForStage($stage)
+    {
+        $map = [
+            'laboratory' => 'Laborator%',
+            'pharmacy' => 'Pharmacy%',
+            'radiology' => 'Radiolog%',
+            'triage' => 'Outpatient%',
+            'consultation' => 'Outpatient%',
+        ];
+        if (!isset($map[$stage])) return null;
+        $stmt = $this->pdo->prepare("SELECT id FROM departments WHERE name LIKE :n LIMIT 1");
+        $stmt->execute(['n' => $map[$stage]]);
+        $row = $stmt->fetch();
+        return $row ? (int)$row->id : null;
+    }
 }
