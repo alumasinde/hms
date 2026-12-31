@@ -24,7 +24,7 @@ $navGroups = [
         'icon'  => 'fa-hospital-user',
         'links' => [
             ['perm' => ['view_patient_history', 'create_patient'], 'url' => 'patient/list',     'icon' => 'fa-users',           'label' => 'Patients'],
-            ['perm' => 'manage_queue',                           'url' => 'queue/board',      'icon' => 'fa-stream',          'label' => 'OPD Queue'],
+            ['perm' => 'manage_queue',                           'url' => 'queue/board',      'icon' => 'fa-stream',          'label' => 'OPD Queue', 'badge' => 'queue'],
             ['perm' => 'manage_appointments',                    'url' => 'appointment/list', 'icon' => 'fa-calendar-plus',   'label' => 'Appointments'],
             ['perm' => ['view_patient_history', 'create_visit'], 'url' => 'visit/list',       'icon' => 'fa-calendar-check',  'label' => 'Visit Log'],
             ['perm' => ['manage_referrals', 'view_patient_history'], 'url' => 'referral/list','icon' => 'fa-exchange-alt',    'label' => 'Referrals'],
@@ -94,14 +94,17 @@ $navGroups = [
 
                 // expand the group containing the current page
                 $containsActive = false;
+                $groupBadge = null;
                 foreach ($visible as $l) {
-                    if (navIsActive($currentRoute, $l['url'])) { $containsActive = true; break; }
+                    if (navIsActive($currentRoute, $l['url'])) { $containsActive = true; }
+                    if (!empty($l['badge'])) { $groupBadge = $l['badge']; }
                 }
             ?>
                 <li class="nav-group<?php echo $containsActive ? ' open' : ''; ?>" data-group="<?php echo $gi; ?>">
                     <button type="button" class="nav-group-toggle">
                         <i class="fas <?php echo $group['icon']; ?>"></i>
                         <span><?php echo $group['label']; ?></span>
+                        <?php if ($groupBadge): ?><span class="nav-badge" id="nav-badge-<?php echo $groupBadge; ?>-grp" hidden></span><?php endif; ?>
                         <i class="fas fa-chevron-down nav-chev"></i>
                     </button>
                     <ul class="nav-sub">
@@ -110,6 +113,7 @@ $navGroups = [
                                 <a href="<?php echo BASE_URL . $l['url']; ?>" class="<?php echo navIsActive($currentRoute, $l['url']) ? 'active' : ''; ?>">
                                     <i class="fas <?php echo $l['icon']; ?>"></i>
                                     <span><?php echo $l['label']; ?></span>
+                                    <?php if (!empty($l['badge'])): ?><span class="nav-badge" id="nav-badge-<?php echo $l['badge']; ?>" hidden></span><?php endif; ?>
                                 </a>
                             </li>
                         <?php endforeach; ?>
@@ -159,5 +163,72 @@ $navGroups = [
     });
 })();
 </script>
+
+<?php if (Auth::can('manage_queue')): ?>
+<script>
+// Live station alerts: poll the queue so staff see arrivals at their
+// station from any page, with a badge on the OPD Queue nav item.
+(function () {
+    var STATUS_URL = <?php echo json_encode(BASE_URL . 'queue/status'); ?>;
+    var prevMine = null, audioCtx = null;
+
+    function beep() {
+        try {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'sine'; o.frequency.value = 880;
+            g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + 0.5);
+        } catch (e) {}
+    }
+
+    function toast(msg) {
+        var t = document.getElementById('nav-toast');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'nav-toast';
+            t.className = 'queue-toast';
+            t.innerHTML = '<i class="fas fa-bell"></i><span></span>';
+            document.body.appendChild(t);
+        }
+        t.querySelector('span').textContent = msg;
+        t.hidden = false;
+        clearTimeout(t._h);
+        t._h = setTimeout(function () { t.hidden = true; }, 7000);
+    }
+
+    function setBadge(id, n) {
+        var b = document.getElementById(id);
+        if (!b) return;
+        b.textContent = n;
+        b.hidden = !n;
+    }
+
+    function poll() {
+        fetch(STATUS_URL, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d) return;
+                var mine = d.myStage && d.counts[d.myStage] ? d.counts[d.myStage].waiting : 0;
+                setBadge('nav-badge-queue', d.myStage ? mine : d.total);
+                setBadge('nav-badge-queue-grp', d.myStage ? mine : d.total);
+
+                if (d.myStage && prevMine !== null && mine > prevMine) {
+                    var who = d.nextMine ? ('#' + d.nextMine.queue_no + ' ' + d.nextMine.patient) : '';
+                    toast('New patient at your station: ' + who);
+                    beep();
+                }
+                prevMine = mine;
+            })
+            .catch(function () {});
+    }
+
+    poll();
+    setInterval(poll, 30000);
+})();
+</script>
+<?php endif; ?>
 
 <main class="main-content">

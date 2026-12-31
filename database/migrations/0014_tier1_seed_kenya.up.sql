@@ -27,7 +27,7 @@ INSERT INTO `permissions` (`id`, `key_name`, `description`) VALUES
 -- ---------- Role -> permission map ----------
 INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 (1, 13), (1, 14), (1, 15), (1, 16), (1, 17), (1, 18), (1, 19), (1, 20),
-(2, 13), (2, 15), (2, 18),
+(2, 13), (2, 14), (2, 15), (2, 18),
 (3, 13), (3, 14), (3, 16), (3, 17),
 (4, 14),
 (5, 13), (5, 14), (5, 19),

@@ -19,9 +19,9 @@ class QueueEntry extends Model
     }
 
     /**
-     * Today's board, optionally filtered by stage/status
+     * Today's board, optionally filtered by stage and statuses
      */
-    public function getBoard($orgId, $date = null, $stage = null)
+    public function getBoard($orgId, $date = null, $stage = null, $statuses = null)
     {
         $date = $date ?: date('Y-m-d');
         $sql = "SELECT q.*, p.name AS patient_name, p.patient_no,
@@ -38,12 +38,88 @@ class QueueEntry extends Model
             $sql .= " AND q.stage = :stage";
             $params['stage'] = $stage;
         }
-        $sql .= " ORDER BY FIELD(q.status,'called','in-progress','waiting'),
+        if (is_array($statuses) && $statuses) {
+            $in = [];
+            foreach (array_values($statuses) as $i => $s) {
+                $k = 'st' . $i;
+                $in[] = ':' . $k;
+                $params[$k] = $s;
+            }
+            $sql .= " AND q.status IN (" . implode(',', $in) . ")";
+        }
+        $sql .= " ORDER BY FIELD(q.status,'called','in-progress','waiting','skipped','done','cancelled'),
                           FIELD(q.priority,'emergency','urgent','normal'),
                           q.queue_no";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Live entry counts per stage (waiting + called + in-progress)
+     */
+    public function getStageCounts($orgId, $date)
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT stage,
+                    SUM(status = 'waiting') AS waiting,
+                    SUM(status IN ('called','in-progress')) AS serving,
+                    COUNT(*) AS live
+             FROM {$this->table}
+             WHERE organization_id = :o AND queue_date = :d
+               AND status IN ('waiting','called','in-progress','skipped')
+             GROUP BY stage"
+        );
+        $stmt->execute(['o' => $orgId, 'd' => $date]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $out[$r->stage] = [
+                'waiting' => (int)$r->waiting,
+                'serving' => (int)$r->serving,
+                'live'    => (int)$r->live,
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Patients currently being served (called or in-progress) per stage
+     */
+    public function getNowServing($orgId, $date)
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT q.stage, q.queue_no, q.status, p.name AS patient_name, u.name AS called_by_name
+             FROM {$this->table} q
+             JOIN patients p ON q.patient_id = p.id
+             LEFT JOIN users u ON q.called_by = u.id
+             WHERE q.organization_id = :o AND q.queue_date = :d
+               AND q.status IN ('called','in-progress')
+             ORDER BY q.stage, FIELD(q.status,'in-progress','called')"
+        );
+        $stmt->execute(['o' => $orgId, 'd' => $date]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $out[$r->stage][] = $r;
+        }
+        return $out;
+    }
+
+    /**
+     * Next waiting patient at a stage (priority, then queue order)
+     */
+    public function getNextWaiting($orgId, $date, $stage)
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT q.id, q.queue_no, q.priority, p.name AS patient_name
+             FROM {$this->table} q
+             JOIN patients p ON q.patient_id = p.id
+             WHERE q.organization_id = :o AND q.queue_date = :d
+               AND q.stage = :s AND q.status = 'waiting'
+             ORDER BY FIELD(q.priority,'emergency','urgent','normal'), q.queue_no
+             LIMIT 1"
+        );
+        $stmt->execute(['o' => $orgId, 'd' => $date, 's' => $stage]);
+        return $stmt->fetch() ?: null;
     }
 
     public function getActiveByVisit($visitId)

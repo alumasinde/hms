@@ -10,12 +10,43 @@ class QueueController extends Controller
         $this->queueModel = new QueueEntry();
     }
 
+    /**
+     * Role -> queue station map. First matching role wins.
+     */
+    private const STATION_MAP = [
+        'Nurse'          => 'triage',
+        'Doctor'         => 'consultation',
+        'Lab Technician' => 'laboratory',
+        'Pharmacist'     => 'pharmacy',
+        'Cashier'        => 'billing',
+        'Secretary'      => 'registration',
+    ];
+
+    /**
+     * The queue stage this signed-in user is staffing, or null.
+     */
+    private function myStation()
+    {
+        $roles = $_SESSION['user_roles'] ?? [];
+        if (in_array('Admin', $roles, true)) {
+            return null; // administrators oversee all stations
+        }
+        foreach (self::STATION_MAP as $role => $stage) {
+            if (in_array($role, $roles, true)) {
+                return $stage;
+            }
+        }
+        return null;
+    }
+
     public function middleware()
     {
         $perm = ['perm:manage_queue'];
         return [
             'board'    => $perm,
+            'status'   => $perm,
             'call'     => $perm,
+            'callNext' => $perm,
             'start'    => $perm,
             'complete' => $perm,
             'transfer' => $perm,
@@ -25,24 +56,91 @@ class QueueController extends Controller
     }
 
     /**
-     * Today's queue board, filterable by stage
+     * Today's queue board, filterable by stage.
+     * Today defaults to live entries only; history via ?all=1 or past dates.
      */
     public function board()
     {
         $stage = $_GET['stage'] ?? null;
         $date = $_GET['date'] ?? date('Y-m-d');
+        $isToday = ($date === date('Y-m-d'));
+        $showAll = !$isToday || isset($_GET['all']);
+        $orgId = $_SESSION['organization_id'];
+        $myStage = $this->myStation();
 
-        $entries = $this->queueModel->getBoard(
-            $_SESSION['organization_id'],
-            $date,
-            $stage ?: null
-        );
+        // Staff land on their own station by default on today's board
+        if (!$stage && $isToday && $myStage && !isset($_GET['all_stages'])) {
+            $stage = $myStage;
+        }
+
+        $statuses = $showAll ? null : ['waiting', 'called', 'in-progress', 'skipped'];
+        $entries = $this->queueModel->getBoard($orgId, $date, $stage ?: null, $statuses);
+        $doneCount = 0;
+        if ($isToday && !$showAll) {
+            $doneCount = count($this->queueModel->getBoard($orgId, $date, $stage ?: null)) - count($entries);
+        }
 
         $this->view('queue.board', [
-            'entries' => $entries,
-            'stage' => $stage,
-            'date' => $date
+            'entries'    => $entries,
+            'stage'      => $stage,
+            'date'       => $date,
+            'isToday'    => $isToday,
+            'showAll'    => $showAll,
+            'doneCount'  => $doneCount,
+            'counts'     => $this->queueModel->getStageCounts($orgId, $date),
+            'serving'    => $this->queueModel->getNowServing($orgId, $date),
+            'myStage'    => $myStage,
+            'nextAtMine' => $myStage ? $this->queueModel->getNextWaiting($orgId, $date, $myStage) : null,
         ]);
+    }
+
+    /**
+     * JSON snapshot for live alerts: per-stage counts, who is being
+     * served, and the next waiting patient at the caller's station.
+     */
+    public function status()
+    {
+        $orgId = $_SESSION['organization_id'];
+        $date = date('Y-m-d');
+        $myStage = $this->myStation();
+
+        $serving = $this->queueModel->getNowServing($orgId, $date);
+        $servingOut = [];
+        foreach ($serving as $s => $rows) {
+            $servingOut[$s] = array_map(function ($r) {
+                return ['queue_no' => (int)$r->queue_no, 'patient' => $r->patient_name, 'status' => $r->status];
+            }, $rows);
+        }
+
+        $next = $myStage ? $this->queueModel->getNextWaiting($orgId, $date, $myStage) : null;
+
+        $this->json([
+            'date'     => $date,
+            'counts'   => $this->queueModel->getStageCounts($orgId, $date),
+            'serving'  => $servingOut,
+            'myStage'  => $myStage,
+            'nextMine' => $next ? ['id' => (int)$next->id, 'queue_no' => (int)$next->queue_no, 'patient' => $next->patient_name] : null,
+            'total'    => array_sum(array_column($this->queueModel->getStageCounts($orgId, $date), 'live')),
+        ]);
+    }
+
+    /**
+     * Call the next waiting patient at a stage in one click
+     */
+    public function callNext($stage)
+    {
+        $orgId = $_SESSION['organization_id'];
+        $next = $this->queueModel->getNextWaiting($orgId, date('Y-m-d'), $stage);
+        if ($next) {
+            $this->queueModel->setStatus($next->id, 'called', [
+                'called_by' => Auth::id(),
+                'called_at' => date('Y-m-d H:i:s')
+            ]);
+            Session::flash('success', 'Called #' . $next->queue_no . ' ' . $next->patient_name);
+        } else {
+            Session::flash('error', 'No one waiting at this stage');
+        }
+        $this->redirect('queue/board?stage=' . urlencode($stage));
     }
 
     /**

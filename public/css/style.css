@@ -95,6 +95,47 @@ body {
     transition: transform 0.2s;
 }
 
+.nav-badge {
+    background: #dc3545;
+    color: #fff;
+    border-radius: 999px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+}
+
+.nav-group-toggle .nav-badge {
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.queue-toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    background: #1e2b37;
+    color: #fff;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+
+.queue-toast i {
+    color: #ffc107;
+}
+
 .nav-group.open .nav-chev {
     transform: rotate(180deg);
 }
