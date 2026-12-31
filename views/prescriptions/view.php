@@ -1,66 +1,66 @@
 <div class="page-header">
-    <h1>تفاصيل الوصفة الطبية</h1>
+    <h1>Prescription details</h1>
     <div>
         <a href="<?php echo BASE_URL; ?>prescription/list" class="btn btn-secondary">
-            <i class="fas fa-arrow-right"></i> عودة
+            <i class="fas fa-arrow-right"></i> Back
         </a>
         <?php if ($prescription->status == STATUS_PENDING && Auth::has_role(ROLE_PHARMACIST)): ?>
             <button onclick="dispensePrescription(<?php echo $prescription->id; ?>)" class="btn btn-success">
-                <i class="fas fa-check"></i> صرف الوصفة
+                <i class="fas fa-check"></i> Dispense prescription
             </button>
         <?php endif; ?>
         <a href="<?php echo BASE_URL; ?>prescription/print/<?php echo $prescription->id; ?>" class="btn btn-secondary" target="_blank">
-            <i class="fas fa-print"></i> طباعة
+            <i class="fas fa-print"></i> Print
         </a>
     </div>
 </div>
 
 <div class="card">
     <div class="card-body">
-        <h3>معلومات المريض</h3>
+        <h3>Patient information</h3>
         <table class="table details-table">
             <tr>
-                <th width="200">الاسم</th>
+                <th width="200">Name</th>
                 <td><?php echo htmlspecialchars($prescription->patient_name); ?></td>
             </tr>
             <tr>
-                <th>رقم الهوية</th>
+                <th>ID number</th>
                 <td><?php echo htmlspecialchars($prescription->patient_national_id ?? '-'); ?></td>
             </tr>
         </table>
 
-        <h3>معلومات الوصفة</h3>
+        <h3>Prescription information</h3>
         <table class="table details-table">
             <tr>
-                <th width="200">الطبيب</th>
+                <th width="200">Doctor</th>
                 <td><?php echo htmlspecialchars($prescription->doctor_name); ?></td>
             </tr>
             <tr>
-                <th>تاريخ الإنشاء</th>
+                <th>Creation date</th>
                 <td><?php echo date('Y-m-d H:i', strtotime($prescription->created_at)); ?></td>
             </tr>
             <tr>
-                <th>الحالة</th>
+                <th>Status</th>
                 <td>
                     <?php if ($prescription->status == STATUS_PENDING): ?>
-                        <span class="badge badge-warning">قيد الانتظار</span>
+                        <span class="badge badge-warning">Pending</span>
                     <?php elseif ($prescription->status == STATUS_DISPENSED): ?>
-                        <span class="badge badge-success">تم الصرف</span>
+                        <span class="badge badge-success">Dispensed</span>
                         <br>
-                        <small>بواسطة: <?php echo htmlspecialchars($prescription->dispensed_by_name); ?> في <?php echo date('Y-m-d H:i', strtotime($prescription->dispensed_at)); ?></small>
+                        <small>by: <?php echo htmlspecialchars($prescription->dispensed_by_name); ?> on <?php echo date('Y-m-d H:i', strtotime($prescription->dispensed_at)); ?></small>
                     <?php endif; ?>
                 </td>
             </tr>
         </table>
 
-        <h3>الأدوية</h3>
+        <h3>Medicines</h3>
         <table class="table table-striped">
             <thead>
                 <tr>
-                    <th>الدواء</th>
-                    <th>الجرعة</th>
-                    <th>الكمية</th>
-                    <th>التعليمات</th>
+                    <th>Medicine</th>
+                    <th>Dosage</th>
+                    <th>Quantity</th>
+                    <th>Instructions</th>
                 </tr>
             </thead>
             <tbody>
@@ -79,7 +79,7 @@
 
 <script>
     function dispensePrescription(id) {
-        if (!confirm('هل أنت متأكد من صرف هذه الوصفة؟')) {
+        if (!confirm('Are you sure you want to dispense this prescription?')) {
             return;
         }
 
@@ -93,10 +93,10 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert('تم صرف الوصفة بنجاح');
+                    alert('Prescription dispensed successfully');
                     location.reload();
                 } else {
-                    alert('خطأ: ' + data.error);
+                    alert('Error: ' + data.error);
                 }
             });
     }

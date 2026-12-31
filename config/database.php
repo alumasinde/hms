@@ -1,6 +1,7 @@
-
-
 <?php
+// config/database.php
+// Connection details come from the installation's .env file so each
+// hospital deployment keeps its own independent database.
 
 class Database
 {
@@ -9,13 +10,14 @@ class Database
 
     private function __construct()
     {
-        $host = 'localhost';
-        $db   = 'hospital_system';
-        $user = 'root';
-        $pass = '';
-        $charset = 'utf8mb4';
+        $host = Env::get('DB_HOST', '127.0.0.1');
+        $port = Env::get('DB_PORT', '3306');
+        $db   = Env::get('DB_NAME', 'hospital_system');
+        $user = Env::get('DB_USERNAME', 'root');
+        $pass = Env::get('DB_PASSWORD', '');
+        $charset = Env::get('DB_CHARSET', 'utf8mb4');
 
-        $dsn = "mysql:host=$host;dbname=$db;charset=$charset";
+        $dsn = "mysql:host={$host};port={$port};dbname={$db};charset={$charset}";
 
         $options = [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,

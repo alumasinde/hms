@@ -5,7 +5,7 @@ use FFI\Exception;
 
 class DashboardController extends Controller
 {
-    // ✅ إضافة middleware أولاً
+    // Middleware is declared first
     public function middleware()
     {
         return [
@@ -15,8 +15,7 @@ class DashboardController extends Controller
         ];
     }
 
-    // ✅ إزالة __construct والاكتفاء بـ middleware
-    // (لأن Router سيتولى تنفيذ middleware قبل الوصول للدالة)
+    // No __construct needed: the Router runs middleware before dispatching
 
     public function index()
     {
@@ -25,7 +24,7 @@ class DashboardController extends Controller
             return;
         }
         try {
-            // جلب البيانات الحقيقية من قاعدة البيانات
+            // Fetch real data from the database
             $prescriptionModel = new Prescription();
             $medicineModel = new Medicine();
             $impactData = $this->getImpactData();
@@ -40,13 +39,15 @@ class DashboardController extends Controller
                 'impact_quantity' => $impactData['quantity'],
                 'impact_department' => $impactData['department'],
                 'impact_category' => $impactData['category'],
-                'impact_rating' => $impactData['rating']
+                'impact_rating' => $impactData['rating'],
+                'weeklySeries' => $this->getWeeklySeries(),
+                'stockBuckets' => $this->getStockBuckets()
             ];
             $this->view('dashboard.index', $data);
         } catch (Exception $e) {
             error_log("Dashboard error: " . $e->getMessage());
 
-            // بيانات افتراضية في حالة الخطأ
+            // Fallback data in case of error
             $this->view('dashboard.index', [
                 'todayPrescriptions' => 0,
                 'pendingPrescriptions' => 0,
@@ -56,22 +57,24 @@ class DashboardController extends Controller
                 'impact_quantity' => 0,
                 'impact_department' => 0,
                 'impact_category' => 0,
-                'impact_rating' => 0
+                'impact_rating' => 0,
+                'weeklySeries' => [],
+                'stockBuckets' => ['good' => 0, 'low' => 0, 'critical' => 0]
             ]);
         }
     }
 
     /**
-     * ✅ جلب بيانات أثر الطلبات من قاعدة البيانات
+     * Fetch request impact data from the database
      */
     private function getImpactData()
     {
         $pdo = Database::getInstance();
 
-        // 1. عدد الصفوف (عدد الوصفات في اليوم)
+        // 1. Row count (prescriptions created today)
         $row = $pdo->query("SELECT COUNT(*) as count FROM prescriptions WHERE DATE(created_at) = CURDATE()")->fetch()->count;
 
-        // 2. الكمية (إجمالي كمية الأدوية الموصوفة اليوم)
+        // 2. Quantity (total prescribed medicine quantity today)
         $quantity = $pdo->query("
             SELECT COALESCE(SUM(pi.quantity), 0) as total
             FROM prescription_items pi
@@ -79,7 +82,7 @@ class DashboardController extends Controller
             WHERE DATE(p.created_at) = CURDATE()
         ")->fetch()->total;
 
-        // 3. عدد الأقسام النشطة (الأقسام التي لديها وصفات اليوم)
+        // 3. Active departments (departments with prescriptions today)
         $department = $pdo->query("
             SELECT COUNT(DISTINCT v.department_id) as count
             FROM visits v
@@ -87,7 +90,7 @@ class DashboardController extends Controller
             WHERE DATE(p.created_at) = CURDATE()
         ")->fetch()->count;
 
-        // 4. التصنيف (عدد أنواع الأدوية المختلفة المستخدمة اليوم)
+        // 4. Categories (distinct medicines prescribed today)
         $category = $pdo->query("
             SELECT COUNT(DISTINCT pi.medicine_id) as count
             FROM prescription_items pi
@@ -95,7 +98,7 @@ class DashboardController extends Controller
             WHERE DATE(p.created_at) = CURDATE()
         ")->fetch()->count;
 
-        // 5. التقييم (متوسط التقييمات لليوم - إذا كان موجوداً)
+        // 5. Rating (average of today's evaluations, if any)
         $rating = $pdo->query("
             SELECT COALESCE(AVG(e.rating), 0) as avg
             FROM evaluations e
@@ -113,7 +116,7 @@ class DashboardController extends Controller
 
     public function stats()
     {
-        // فقط Admin يمكنه الوصول هنا
+        // Only Admin can access this
         $this->view('dashboard.stats');
     }
 
@@ -135,6 +138,62 @@ class DashboardController extends Controller
         } catch (Exception $e) {
             error_log("Error calculating average: " . $e->getMessage());
             return '30';
+        }
+    }
+
+    private function getWeeklySeries()
+    {
+        try {
+            $pdo = Database::getInstance();
+            $rows = $pdo->query("
+                SELECT DATE(created_at) as d, COUNT(*) as c
+                FROM prescriptions
+                WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+                GROUP BY DATE(created_at)
+            ")->fetchAll();
+            $byDay = [];
+            foreach ($rows as $r) {
+                $byDay[$r->d] = (int)$r->c;
+            }
+            $out = [];
+            for ($i = 6; $i >= 0; $i--) {
+                $d = date('Y-m-d', strtotime("-$i day"));
+                $out[] = ['label' => date('D', strtotime($d)), 'count' => $byDay[$d] ?? 0];
+            }
+            return $out;
+        } catch (Exception $e) {
+            error_log("Error building weekly series: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    private function getStockBuckets()
+    {
+        try {
+            $pdo = Database::getInstance();
+            $r = $pdo->query("
+                SELECT
+                    SUM(CASE WHEN stock <= m.critical_quantity THEN 1 ELSE 0 END) as critical,
+                    SUM(CASE WHEN stock > m.critical_quantity AND stock <= m.min_quantity THEN 1 ELSE 0 END) as low,
+                    SUM(CASE WHEN stock > m.min_quantity THEN 1 ELSE 0 END) as good
+                FROM (
+                    SELECT m.id,
+                           COALESCE(SUM(CASE WHEN it.type = 'add' THEN it.quantity ELSE 0 END), 0) -
+                           COALESCE(SUM(CASE WHEN it.type = 'remove' THEN it.quantity ELSE 0 END), 0) as stock
+                    FROM medicines m
+                    LEFT JOIN inventory_transactions it ON it.medicine_id = m.id
+                    GROUP BY m.id
+                ) s
+                JOIN medicines m ON m.id = s.id
+            ")->fetch();
+            return [
+                'good' => (int)($r->good ?? 0),
+                'low' => (int)($r->low ?? 0),
+                'critical' => (int)($r->critical ?? 0)
+            ];
+        } catch (Exception $e) {
+            error_log("Error building stock buckets: " . $e->getMessage());
+            return ['good' => 0, 'low' => 0, 'critical' => 0];
         }
     }
 

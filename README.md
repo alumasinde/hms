@@ -46,6 +46,15 @@
 
 > ⚠️ **Change default passwords immediately after installation!**
 
+| Email | Password |
+|---|---|
+| `admin@hospital.co.ke` | `Admin@123` |
+| `wanjiru.kamau@hospital.co.ke` | `Staff@123` |
+| `amina.otieno@hospital.co.ke` | `Staff@123` |
+| `brian.kiprop@hospital.co.ke` | `Staff@123` |
+| `faith.njeri@hospital.co.ke` | `Staff@123` |
+| `daniel.mutua@hospital.co.ke` | `Staff@123` |
+
 ---
 
 ## 🛠 Technologies
@@ -85,24 +94,45 @@ git clone https://github.com/Ahmed-Senan-Al-Aini/Hospital-Management-System.git
 # 2. Move to your web server directory (example for XAMPP)
 mv Hospital-Management-System /opt/lampp/htdocs/
 
-# 3. Create database
-mysql -u root -p
-CREATE DATABASE hospital_system;
-EXIT;
+# 3. Configure the environment
+cp .env.example .env
+# Edit .env: APP_URL, DB_HOST, DB_NAME, DB_USERNAME, DB_PASSWORD,
+# APP_SECRET (generate: php -r "echo bin2hex(random_bytes(32));")
+# and the SEED_FACILITY_* values for this hospital.
 
-# 4. Import SQL schema
-mysql -u root -p hospital_system < config/Hospital_Management_System.sql
+# 4. Create the database and run the module migrations
+php database/migrate.php fresh
+# Or via composer: composer migrate:fresh
+# Or on an existing database: composer migrate
 
-# 5. Configure database connection
-# Edit config/database.php with your credentials:
-# - host: localhost
-# - username: root
-# - password: [your password]
-# - database: hospital_system
+# 5. Start a local server (no Apache needed)
+composer serve
+# http://localhost:8000
 
-# 6. Start server and access
-# http://localhost/Hospital-Management-System
+# Alternatively use Apache/XAMPP with the included .htaccess:
+# http://localhost/hms (or your APP_URL)
 ```
+
+### Database Migrations
+
+Schema is managed as numbered module migrations in `database/migrations/`,
+each with an `up` and `down` file:
+
+| Command | Description |
+|---------|-------------|
+| `php database/migrate.php up` | Run all pending migrations |
+| `php database/migrate.php down [steps]` | Roll back the last batch (or N batches) |
+| `php database/migrate.php status` | Show migration state |
+| `php database/migrate.php fresh` | Drop and recreate the database, then migrate |
+| `php database/migrate.php reset` | Roll back everything, then migrate again |
+
+`0007_seed_kenya` inserts Kenyan demo data (departments, roles, users,
+patients, essential medicines, visits and prescriptions). Facility details
+and the admin password come from the `SEED_*` values in `.env`.
+
+**Default seed accounts** (change passwords after install):
+- `admin@hospital.co.ke` / value of `SEED_ADMIN_PASSWORD` (default `Admin@123`)
+- Staff accounts (`wanjiru.kamau@hospital.co.ke`, etc.) / `Staff@123`
 
 ---
 
@@ -133,9 +163,11 @@ Authentication Flow
 ```
 Hospital-Management-System/
 ├── config/               # Database configuration, constants
-│   └── Hospital_Management_System.sql
+├── database/             # Numbered SQL migrations + CLI runner
+│   ├── migrate.php
+│   └── migrations/       # 0001_*.up.sql / 0001_*.down.sql ...
 ├── controllers/          # Business logic (20+ controllers)
-├── core/                 # Router, Auth, Session, Validation
+├── core/                 # Router, Auth, Session, Validation, Env
 ├── models/               # Database queries (15+ models)
 ├── public/               # CSS, JS, images, fonts
 │   ├── css/
@@ -230,10 +262,10 @@ Hospital-Management-System/
 
 | Problem | Solution |
 |---------|----------|
-| Database connection error | Check credentials in `config/database.php` |
-| White screen after login | Enable PHP error reporting: `ini_set('display_errors', 1);` |
-| 404 on subpages | Verify mod_rewrite is enabled for Apache |
-| SQL import fails | Ensure MySQL version 5.7+ and check file encoding |
+| Database connection error | Check `DB_*` credentials in `.env` |
+| White screen after login | Set `APP_DEBUG=true` in `.env` |
+| 404 on subpages | Verify mod_rewrite is enabled and `APP_URL` matches your install path |
+| Migration fails | Run `php database/migrate.php status` and check the reported statement |
 
 ---
 

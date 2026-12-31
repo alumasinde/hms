@@ -2,11 +2,11 @@
 ?>
 
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 
 <head>
     <meta charset="UTF-8">
-    <title>وصفة طبية</title>
+    <title>Prescription</title>
     <style>
         body {
             font-family: 'Arial', sans-serif;
@@ -72,34 +72,34 @@
 
 <body>
     <div class="no-print" style="margin-bottom: 20px;">
-        <button class="btn btn-secondary" onclick="window.print()">طباعة</button>
-        <button class="btn btn-danger" onclick="window.close()">إغلاق</button>
+        <button class="btn btn-secondary" onclick="window.print()">Print</button>
+        <button class="btn btn-danger" onclick="window.close()">Close</button>
     </div>
 
     <div class="header">
         <h1><?php echo APP_NAME; ?></h1>
-        <h2>وصفة طبية</h2>
+        <h2>Prescription</h2>
     </div>
 
     <table class="info-table">
         <tr>
-            <td><strong>المريض:</strong> <?php echo htmlspecialchars($prescription->patient_name); ?></td>
-            <td><strong>رقم الهوية:</strong> <?php echo htmlspecialchars($prescription->patient_national_id ?? '-'); ?></td>
+            <td><strong>Patient:</strong> <?php echo htmlspecialchars($prescription->patient_name); ?></td>
+            <td><strong>ID number:</strong> <?php echo htmlspecialchars($prescription->patient_national_id ?? '-'); ?></td>
         </tr>
         <tr>
-            <td><strong>الطبيب:</strong> <?php echo htmlspecialchars($prescription->doctor_name); ?></td>
-            <td><strong>التاريخ:</strong> <?php echo date('Y-m-d', strtotime($prescription->created_at)); ?></td>
+            <td><strong>Doctor:</strong> <?php echo htmlspecialchars($prescription->doctor_name); ?></td>
+            <td><strong>Date:</strong> <?php echo date('Y-m-d', strtotime($prescription->created_at)); ?></td>
         </tr>
     </table>
 
-    <h3>الأدوية الموصوفة</h3>
+    <h3>Prescribed medicines</h3>
     <table class="medicines-table">
         <thead>
             <tr>
-                <th>الدواء</th>
-                <th>الجرعة</th>
-                <th>الكمية</th>
-                <th>التعليمات</th>
+                <th>Medicine</th>
+                <th>Dosage</th>
+                <th>Quantity</th>
+                <th>Instructions</th>
             </tr>
         </thead>
         <tbody>
@@ -116,7 +116,7 @@
 
     <div class="footer">
         <div class="signature">
-            توقيع الطبيب
+            Doctor signature
         </div>
     </div>
 </body>

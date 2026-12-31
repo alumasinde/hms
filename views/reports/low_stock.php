@@ -1,10 +1,10 @@
 <!-- views/reports/low-stock.php -->
 <div class="report-page-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1><i class="fas fa-exclamation-triangle"></i> تقرير الأدوية المنخفضة</h1>
-            <p class="subtitle">عرض قائمة الأدوية التي وصلت للحد الأدنى أو أقل مع توصيات إعادة التزويد</p>
+            <h1><i class="fas fa-exclamation-triangle"></i> Low-stock medicines report</h1>
+            <p class="subtitle">List medicines at or below the minimum level with restock recommendations</p>
         </div>
 
         <div class="header-actions">
@@ -13,12 +13,12 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
             <a href="<?php echo BASE_URL; ?>report" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات -->
+    <!-- Stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon orange">
@@ -26,7 +26,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($low_stock); ?></h3>
-                <p>أدوية منخفضة</p>
+                <p>Low-stock medicines</p>
             </div>
         </div>
         <div class="stat-card">
@@ -35,21 +35,21 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($critical_stock); ?></h3>
-                <p>مخزون حرج</p>
+                <p>Critical stock</p>
             </div>
         </div>
     </div>
 
-    <!-- الأدوية المنخفضة -->
+    <!-- Low medicines -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-exclamation-triangle"></i> الأدوية المنخفضة المخزون</h3>
+            <h3><i class="fas fa-exclamation-triangle"></i> Low-stock medicines</h3>
         </div>
         <div class="card-body">
             <?php if (empty($low_stock) && empty($critical_stock)): ?>
                 <div class="empty-alert-success">
                     <i class="fas fa-check-circle"></i>
-                    <p>لا توجد أدوية منخفضة المخزون أو حرجة</p>
+                    <p>No low or critical stock medicines</p>
                 </div>
             <?php else: ?>
                 <div class="stock-alerts">
@@ -60,13 +60,13 @@
                             </div>
                             <div class="alert-details">
                                 <h4><?php echo htmlspecialchars($item->name); ?></h4>
-                                <p>الكمية الحالية: <strong><?php echo $item->current_stock; ?></strong> | الحد الحرج: <?php echo $item->critical_quantity; ?></p>
+                                <p>Current quantity: <strong><?php echo $item->current_stock; ?></strong> | Critical level: <?php echo $item->critical_quantity; ?></p>
                                 <div class="progress-bar-alert">
                                     <div class="progress-fill critical" style="width: <?php echo ($item->current_stock / $item->critical_quantity) * 100; ?>%;"></div>
                                 </div>
                             </div>
                             <div class="alert-action">
-                                <a href="<?php echo BASE_URL; ?>medicine/addStock/<?php echo $item->id; ?>" class="btn-urgent">طلب عاجل</a>
+                                <a href="<?php echo BASE_URL; ?>medicine/addStock/<?php echo $item->id; ?>" class="btn-urgent">Urgent request</a>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -78,13 +78,13 @@
                             </div>
                             <div class="alert-details">
                                 <h4><?php echo htmlspecialchars($item->name); ?></h4>
-                                <p>الكمية الحالية: <strong><?php echo $item->current_stock; ?></strong> | الحد الأدنى: <?php echo $item->min_quantity; ?></p>
+                                <p>Current quantity: <strong><?php echo $item->current_stock; ?></strong> | Minimum level: <?php echo $item->min_quantity; ?></p>
                                 <div class="progress-bar-alert">
                                     <div class="progress-fill low" style="width: <?php echo ($item->current_stock / $item->min_quantity) * 100; ?>%;"></div>
                                 </div>
                             </div>
                             <div class="alert-action">
-                                <a href="<?php echo BASE_URL; ?>medicine/addStock/<?php echo $item->id; ?>" class="btn-reorder">إعادة تزويد</a>
+                                <a href="<?php echo BASE_URL; ?>medicine/addStock/<?php echo $item->id; ?>" class="btn-reorder">Restock</a>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -112,12 +112,12 @@
     }
 
     .alert-card.critical {
-        border-right: 4px solid #dc3545;
+        border-left: 4px solid #dc3545;
         background: #fee9ed;
     }
 
     .alert-card.low {
-        border-right: 4px solid #f57c00;
+        border-left: 4px solid #f57c00;
         background: #fff3e0;
     }
 

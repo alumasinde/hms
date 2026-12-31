@@ -6,7 +6,7 @@ class InventoryTransaction extends Model
     protected $table = 'inventory_transactions';
 
     /**
-     * جلب آخر الحركات
+     * Fetch the most recent transactions
      */
     public function getRecent($limit = 50)
     {
@@ -32,7 +32,7 @@ class InventoryTransaction extends Model
     }
 
     /**
-     * جلب حركات دواء معين
+     * Fetch transactions for a given medicine
      */
     public function getByMedicine($medicineId, $limit = 50)
     {
@@ -57,7 +57,7 @@ class InventoryTransaction extends Model
     }
 
     /**
-     * جلب ملخص الحركات لفترة محددة
+     * Fetch a transaction summary for a period
      */
     public function getSummary($startDate, $endDate)
     {
@@ -84,7 +84,7 @@ class InventoryTransaction extends Model
     }
 
     /**
-     * إنشاء حركة جديدة
+     * Create a new transaction
      */
     public function createTransaction($data)
     {

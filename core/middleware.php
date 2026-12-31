@@ -10,7 +10,7 @@ class Middleware
     {
         if (!Auth::check()) {
             if (self::isAjax()) {
-                self::jsonError('Required login first ', 401);
+                self::jsonError('Login required', 401);
             }
             header('Location:' . BASE_URL . 'auth/login');
             exit;
@@ -36,7 +36,7 @@ class Middleware
         self::requir_auth();
 
         if (!Auth::has_role($role)) {
-            self::forbidden('ليس لديك صلاحية للوصول إلى هذه الصفحة');
+            self::forbidden('You do not have permission to access this page');
         }
     }
 
@@ -46,14 +46,14 @@ class Middleware
     public static function requir_Any_role($roles)
     {
         if (!is_array($roles) || empty($roles)) {
-            error_log("Middleware error: invald roles array");
-            self::forbidden('خطاء في الصلاحيات');
+            error_log("Middleware error: invalid roles array");
+            self::forbidden('Permissions error');
             return;
         }
 
         self::requir_auth();
         if (!Auth::hasAnyRole($roles)) {
-            self::forbidden('ليس لديك صلاحية للوصول إلى هذه الصفحة');
+            self::forbidden('You do not have permission to access this page');
         }
     }
 
@@ -61,10 +61,9 @@ class Middleware
 
     public static function requir_all_role($roles)
     {
-        error_log(" hkkjl ahmed -in ");
         self::requir_auth();
         if (!Auth::hasAllRole($roles)) {
-            self::forbidden('ليس لديك الصلاحيات الكافية');
+            self::forbidden('You do not have sufficient permissions');
         }
     }
 
@@ -73,16 +72,14 @@ class Middleware
         self::requir_auth();
 
         if (!Auth::can($permission)) {
-            error_log(" hkkjl ahmed -in ");
-            self::forbidden('ليس لديك الصلاحية لتنفيذ هذا الإجراء');
+            self::forbidden('You do not have permission to perform this action');
         }
     }
 
     public static function requirePost()
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            self::jsonError('طريقة طلب غير صحيحة', 405);
-            error_log(" hkkjl ahmed -in ");
+            self::jsonError('Invalid request method', 405);
         }
     }
 
@@ -96,21 +93,21 @@ class Middleware
 
             if (!CSRF::validate($token)) {
                 if (self::isAjax()) {
-                    self::jsonError('رمز CSRF غير صالح', 403);
+                    self::jsonError('Invalid CSRF token', 403);
                 }
 
                 error_log("CSRF validation failed for IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
 
                 header('HTTP/1.0 403 Forbidden');
-                die('خطأ في التحقق من الأمان (CSRF). يرجى تحديث الصفحة والمحاولة مرة أخرى.');
+                die('Security check failed (CSRF). Please refresh the page and try again.');
             }
         }
     }
 
     /**
-     * صفحة ممنوع الوصول
+     * Access denied page
      */
-    private static function forbidden($message = 'غير مصرح بالوصول')
+    private static function forbidden($message = 'Access denied')
     {
         if (self::isAjax()) {
             self::jsonError($message, 403);
@@ -122,9 +119,9 @@ class Middleware
             require VIEWS_PATH . 'errors/403.php';
         } else {
             echo "<!DOCTYPE html>
-            <html dir='rtl'>
+            <html dir='ltr'>
             <head>
-                <title>403 - غير مصرح بالوصول</title>
+                <title>403 - Access Denied</title>
                 <style>
                     body {
                         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -173,9 +170,9 @@ class Middleware
             <body>
                 <div class='error-container'>
                     <h1 class='error-code'>403</h1>
-                    <h2 class='error-message'>غير مصرح بالوصول</h2>
+                    <h2 class='error-message'>Access Denied</h2>
                     <p class='error-description'>$message</p>
-                    <a href='" . BASE_URL . "dashboard' class='btn-home'>العودة للرئيسية</a>
+                    <a href='" . BASE_URL . "dashboard' class='btn-home'>Back to Dashboard</a>
                 </div>
             </body>
             </html>";
@@ -184,7 +181,7 @@ class Middleware
     }
 
     /**
-     * التحقق من طلب AJAX
+     * Check whether the request is an AJAX request
      */
     private static function isAjax()
     {
@@ -193,14 +190,14 @@ class Middleware
     }
 
     /**
-     * إرجاع خطأ JSON
+     * Return a JSON error
      */
     private static function jsonError($massage, $code)
     {
 
         http_response_code($code);
         header('Content-Type: application/json');
-        echo json_encode(['error' => "hhh", 'massage' => $massage]);
+        echo json_encode(['error' => true, 'massage' => $massage]);
         exit;
     }
 

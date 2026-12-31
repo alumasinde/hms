@@ -1,10 +1,10 @@
 <!-- views/reports/inventory.php -->
 <div class="report-page-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1><i class="fas fa-boxes"></i> تقرير المخزون</h1>
-            <p class="subtitle">عرض حالة المخزون الحالية لجميع الأدوية مع تنبيهات النقص والانتهاء</p>
+            <h1><i class="fas fa-boxes"></i> Stock report</h1>
+            <p class="subtitle">Show current stock status for all medicines with shortage and expiry alerts</p>
         </div>
 
         <div class="header-actions">
@@ -13,43 +13,43 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
             <a href="<?php echo BASE_URL; ?>report" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- بطاقات ملخص المخزون -->
+    <!-- Stock summary cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
             <div class="stat-details">
                 <h3><?php echo $goodStockCount ?? 0; ?></h3>
-                <p>مخزون جيد</p>
+                <p>Good stock</p>
             </div>
         </div>
         <div class="stat-card">
             <div class="stat-icon orange"><i class="fas fa-exclamation-triangle"></i></div>
             <div class="stat-details">
                 <h3><?php echo $lowStockCount ?? 0; ?></h3>
-                <p>منخفض المخزون</p>
+                <p>Low stock</p>
             </div>
         </div>
         <div class="stat-card">
             <div class="stat-icon red"><i class="fas fa-skull-crossbones"></i></div>
             <div class="stat-details">
                 <h3><?php echo $criticalStockCount ?? 0; ?></h3>
-                <p>مخزون حرج</p>
+                <p>Critical stock</p>
             </div>
         </div>
     </div>
 
-    <!-- جدول المخزون -->
+    <!-- Stock table -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-list"></i> قائمة المخزون الحالي</h3>
+            <h3><i class="fas fa-list"></i> Current stock list</h3>
             <div class="search-box">
                 <i class="fas fa-search"></i>
-                <input type="text" id="searchInventory" placeholder="بحث عن دواء...">
+                <input type="text" id="searchInventory" placeholder="Search medicines...">
             </div>
         </div>
         <div class="card-body">
@@ -57,12 +57,12 @@
                 <table class="inventory-table">
                     <thead>
                         <tr>
-                            <th>الدواء</th>
-                            <th>الكمية الحالية</th>
-                            <th>الحد الأدنى</th>
-                            <th>الحد الحرج</th>
-                            <th>الحالة</th>
-                            <th>الإجراء المطلوب</th>
+                            <th>Medicine</th>
+                            <th>Current quantity</th>
+                            <th>Minimum level</th>
+                            <th>Critical level</th>
+                            <th>Status</th>
+                            <th>Required action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -71,15 +71,15 @@
                             $currentStock = $medicine->current_stock ?? 0;
                             if ($currentStock <= $medicine->critical_quantity):
                                 $status = 'critical';
-                                $action = 'طلب عاجل';
+                                $action = 'Urgent request';
                                 $actionClass = 'urgent';
                             elseif ($currentStock <= $medicine->min_quantity):
                                 $status = 'low';
-                                $action = 'إعادة تزويد';
+                                $action = 'Restock';
                                 $actionClass = 'warning';
                             else:
                                 $status = 'good';
-                                $action = 'مستقر';
+                                $action = 'Stable';
                                 $actionClass = 'stable';
                             endif;
                             ?>
@@ -99,11 +99,11 @@
                                 <td><?php echo $medicine->critical_quantity; ?></td>
                                 <td>
                                     <?php if ($status == 'critical'): ?>
-                                        <span class="status-badge critical"><i class="fas fa-skull-crossbones"></i> حرج</span>
+                                        <span class="status-badge critical"><i class="fas fa-skull-crossbones"></i> Critical</span>
                                     <?php elseif ($status == 'low'): ?>
-                                        <span class="status-badge low"><i class="fas fa-exclamation-triangle"></i> منخفض</span>
+                                        <span class="status-badge low"><i class="fas fa-exclamation-triangle"></i> Low</span>
                                     <?php else: ?>
-                                        <span class="status-badge good"><i class="fas fa-check-circle"></i> جيد</span>
+                                        <span class="status-badge good"><i class="fas fa-check-circle"></i> Good</span>
                                     <?php endif; ?>
                                 </td>
                                 <td>

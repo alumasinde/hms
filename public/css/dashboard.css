@@ -18,7 +18,7 @@
     opacity: 0.95;
 }
 
-/* خلفيات ملونة للبطاقات */
+/* Colored card backgrounds */
 .bg-primary-gradient {
     background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
     color: white;
@@ -44,11 +44,11 @@
     color: white;
 }
 
-/* زر عائم */
+/* Floating button */
 .floating-btn {
     position: fixed;
     bottom: 30px;
-    left: 30px;
+    right: 30px;
     width: 60px;
     height: 60px;
     border-radius: 50%;
@@ -70,7 +70,7 @@
     box-shadow: var(--shadow-xl);
 }
 
-/* شريط التقدم */
+/* Progress bar */
 .progress {
     height: 8px;
     background: var(--gray-lighter);
@@ -86,7 +86,7 @@
     transition: width 0.5s ease;
 }
 
-/* تذييل الصفحة */
+/* Page footer */
 .footer {
     margin-top: 50px;
     padding: 20px;

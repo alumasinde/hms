@@ -24,6 +24,19 @@ class User extends Model
         return $stmt->fetch();
     }
 
+    public function getByRoleName($roleName)
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT u.* FROM users u
+            JOIN user_roles ur ON u.id = ur.user_id
+            JOIN roles r ON ur.role_id = r.id
+            WHERE r.name = :r AND u.is_active = 1
+            ORDER BY u.name
+        ");
+        $stmt->execute(['r' => $roleName]);
+        return $stmt->fetchAll();
+    }
+
     public function createWithRoles($data, $roles)
     {
         try {

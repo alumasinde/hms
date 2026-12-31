@@ -1,10 +1,10 @@
 <!-- views/medicine/alerts.php -->
 <div class="alerts-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>التنبيهات</h1>
-            <p class="subtitle">مراقبة المخزون والأدوية القريبة من الانتهاء</p>
+            <h1>Alerts</h1>
+            <p class="subtitle">Monitor stock and near-expiry medicines</p>
         </div>
 
         <div class="header-actions">
@@ -14,12 +14,12 @@
             </div>
 
             <a href="<?php echo BASE_URL; ?>medicine/list" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات سريعة -->
+    <!-- Quick stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon orange">
@@ -27,7 +27,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($alerts['low_stock']); ?></h3>
-                <p>أدوية منخفضة</p>
+                <p>Low-stock medicines</p>
             </div>
         </div>
 
@@ -37,7 +37,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($alerts['critical_stock']); ?></h3>
-                <p>مخزون حرج</p>
+                <p>Critical stock</p>
             </div>
         </div>
 
@@ -47,7 +47,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($alerts['near_expiry']); ?></h3>
-                <p>قريبة الانتهاء</p>
+                <p>Near expiry</p>
             </div>
         </div>
 
@@ -57,35 +57,35 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo  count($alerts['sum'])?? 0; ?></h3>
-                <p>إجمالي الأدوية</p>
+                <p>Total medicines</p>
             </div>
         </div>
     </div>
 
-    <!-- شبكة التنبيهات -->
+    <!-- Alerts grid -->
     <div class="alerts-grid">
-        <!-- بطاقة الأدوية منخفضة المخزون -->
+        <!-- Low-stock medicines card -->
         <div class="alert-card low-stock">
             <div class="alert-card-header warning">
                 <i class="fas fa-exclamation-triangle"></i>
-                <h3>أدوية منخفضة المخزون</h3>
+                <h3>Low-stock medicines</h3>
                 <span class="alert-count"><?php echo count($alerts['low_stock']); ?></span>
             </div>
             <div class="alert-card-body">
                 <?php if (empty($alerts['low_stock'])): ?>
                     <div class="empty-alert">
                         <i class="fas fa-check-circle"></i>
-                        <p>لا توجد أدوية منخفضة المخزون</p>
+                        <p>No low-stock medicines</p>
                     </div>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="alerts-table">
                             <thead>
                                 <tr>
-                                    <th>الدواء</th>
-                                    <th>الكمية الحالية</th>
-                                    <th>الحد الأدنى</th>
-                                    <th>العجز</th>
+                                    <th>Medicine</th>
+                                    <th>Current quantity</th>
+                                    <th>Minimum level</th>
+                                    <th>Shortfall</th>
                             </thead>
                             <tbody>
                                 <?php foreach ($alerts['low_stock'] as $item): ?>
@@ -109,35 +109,35 @@
                     </div>
                     <div class="alert-action">
                         <a href="<?php echo BASE_URL; ?>medicine/list" class="btn-action">
-                            <i class="fas fa-plus-circle"></i> إعادة تزويد
+                            <i class="fas fa-plus-circle"></i> Restock
                         </a>
                     </div>
                 <?php endif; ?>
             </div>
         </div>
 
-        <!-- بطاقة المخزون الحرج -->
+        <!-- Critical stock card -->
         <div class="alert-card critical-stock">
             <div class="alert-card-header danger">
                 <i class="fas fa-skull-crossbones"></i>
-                <h3>مخزون حرج</h3>
+                <h3>Critical stock</h3>
                 <span class="alert-count critical"><?php echo count($alerts['critical_stock']); ?></span>
             </div>
             <div class="alert-card-body">
                 <?php if (empty($alerts['critical_stock'])): ?>
                     <div class="empty-alert">
                         <i class="fas fa-check-circle"></i>
-                        <p>لا توجد أدوية في المخزون الحرج</p>
+                        <p>No critical-stock medicines</p>
                     </div>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="alerts-table">
                             <thead>
                                 <tr>
-                                    <th>الدواء</th>
-                                    <th>الكمية الحالية</th>
-                                    <th>الحد الحرج</th>
-                                    <th>العجز</th>
+                                    <th>Medicine</th>
+                                    <th>Current quantity</th>
+                                    <th>Critical level</th>
+                                    <th>Shortfall</th>
                             </thead>
                             <tbody>
                                 <?php foreach ($alerts['critical_stock'] as $item): ?>
@@ -161,35 +161,35 @@
                     </div>
                     <div class="alert-action">
                         <a href="<?php echo BASE_URL; ?>medicine/list" class="btn-action urgent">
-                            <i class="fas fa-truck"></i> طلب عاجل
+                            <i class="fas fa-truck"></i> Urgent request
                         </a>
                     </div>
                 <?php endif; ?>
             </div>
         </div>
 
-        <!-- بطاقة الأدوية قريبة الانتهاء -->
+        <!-- Near-expiry medicines card -->
         <div class="alert-card near-expiry">
             <div class="alert-card-header info">
                 <i class="fas fa-hourglass-half"></i>
-                <h3>أدوية قريبة الانتهاء</h3>
+                <h3>Near-expiry medicines</h3>
                 <span class="alert-count info"><?php echo count($alerts['near_expiry']); ?></span>
             </div>
             <div class="alert-card-body">
                 <?php if (empty($alerts['near_expiry'])): ?>
                     <div class="empty-alert">
                         <i class="fas fa-check-circle"></i>
-                        <p>لا توجد أدوية قريبة الانتهاء</p>
+                        <p>No near-expiry medicines</p>
                     </div>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="alerts-table">
                             <thead>
                                 <tr>
-                                    <th>الدواء</th>
-                                    <th>الكمية</th>
-                                    <th>تاريخ الانتهاء</th>
-                                    <th>الأيام المتبقية</th>
+                                    <th>Medicine</th>
+                                    <th>Quantity</th>
+                                    <th>Expiry date</th>
+                                    <th>Days remaining</th>
                             </thead>
                             <tbody>
                                 <?php foreach ($alerts['near_expiry'] as $item): ?>
@@ -209,7 +209,7 @@
                                         <td><?php echo date('Y-m-d', strtotime($item->expiry_date)); ?></td>
                                         <td>
                                             <span class="days-badge <?php echo $urgencyClass; ?>">
-                                                <?php echo $daysLeft; ?> يوم
+                                                <?php echo $daysLeft; ?> days
                                             </span>
                                         </td>
                                     </tr>
@@ -219,7 +219,7 @@
                     </div>
                     <div class="alert-action">
                         <a href="<?php echo BASE_URL; ?>medicine/list" class="btn-action info">
-                            <i class="fas fa-chart-line"></i> مراجعة المخزون
+                            <i class="fas fa-chart-line"></i> Stock review
                         </a>
                     </div>
                 <?php endif; ?>
@@ -227,22 +227,22 @@
         </div>
     </div>
 
-    <!-- معلومات إضافية -->
+    <!-- Additional information -->
     <div class="info-card">
         <div class="info-icon">
             <i class="fas fa-bell"></i>
         </div>
         <div class="info-content">
-            <h4>نظام التنبيهات</h4>
-            <p>• <strong>المخزون المنخفض:</strong> الكمية أقل من الحد الأدنى - يُنصح بإعادة التخزين<br>
-                • <strong>المخزون الحرج:</strong> الكمية أقل من الحد الحرج - يجب التصرف فوراً<br>
-                • <strong>قريب الانتهاء:</strong> الأدوية التي تنتهي صلاحيتها خلال 30 يوماً</p>
+            <h4>Alert system</h4>
+            <p>• <strong>Low stock:</strong> Quantity is below the minimum level, restocking recommended<br>
+                • <strong>Critical stock:</strong> Quantity is below the critical level, act immediately<br>
+                • <strong>Near expiry:</strong> Medicines expiring within 30 days</p>
         </div>
     </div>
 </div>
 
 <style>
-    /* ===== التصميم العام ===== */
+    /* ===== General styles ===== */
     .alerts-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -251,7 +251,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== رأس الصفحة ===== */
+    /* ===== Page header ===== */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -313,7 +313,7 @@
         transform: translateY(-2px);
     }
 
-    /* ===== بطاقات الإحصائيات ===== */
+    /* ===== Stats cards ===== */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -383,7 +383,7 @@
         font-size: 14px;
     }
 
-    /* ===== شبكة التنبيهات ===== */
+    /* ===== Alerts grid ===== */
     .alerts-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
@@ -447,7 +447,7 @@
         padding: 20px;
     }
 
-    /* ===== جداول التنبيهات ===== */
+    /* ===== Alert tables ===== */
     .table-responsive {
         overflow-x: auto;
     }
@@ -460,7 +460,7 @@
     .alerts-table th {
         background: #f8f9fa;
         padding: 10px 8px;
-        text-align: right;
+        text-align: left;
         font-size: 12px;
         font-weight: 600;
         color: #6c757d;
@@ -492,7 +492,7 @@
         font-size: 14px;
     }
 
-    /* ===== شارات المخزون ===== */
+    /* ===== Stock badges ===== */
     .stock-badge {
         display: inline-block;
         padding: 4px 8px;
@@ -520,7 +520,7 @@
         color: #dc3545;
     }
 
-    /* ===== شارات الأيام المتبقية ===== */
+    /* ===== Days-remaining badges ===== */
     .days-badge {
         display: inline-block;
         padding: 4px 8px;
@@ -544,7 +544,7 @@
         color: #2e7d32;
     }
 
-    /* ===== حالة فارغة ===== */
+    /* ===== Empty state ===== */
     .empty-alert {
         text-align: center;
         padding: 40px 20px;
@@ -561,7 +561,7 @@
         margin: 0;
     }
 
-    /* ===== أزرار الإجراءات ===== */
+    /* ===== Action buttons ===== */
     .alert-action {
         margin-top: 15px;
         padding-top: 15px;
@@ -597,7 +597,7 @@
         background: #17a2b8;
     }
 
-    /* ===== بطاقة معلومات ===== */
+    /* ===== Info card ===== */
     .info-card {
         background: linear-gradient(135deg, #e3f2fd 0%, #bbdef5 100%);
         border-radius: 12px;
@@ -635,7 +635,7 @@
         line-height: 1.6;
     }
 
-    /* ===== تصميم متجاوب ===== */
+    /* ===== Responsive design ===== */
     @media (max-width: 1024px) {
         .alerts-grid {
             grid-template-columns: 1fr;

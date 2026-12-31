@@ -1,10 +1,10 @@
 <!-- views/patient/edit.php -->
 <div class="patient-edit-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>تعديل المريض</h1>
-            <p class="subtitle">تعديل بيانات المريض: <?php echo htmlspecialchars($patient->name); ?></p>
+            <h1>Edit patient</h1>
+            <p class="subtitle">Edit patient details: <?php echo htmlspecialchars($patient->name); ?></p>
         </div>
 
         <div class="header-actions">
@@ -14,12 +14,12 @@
             </div>
 
             <a href="<?php echo BASE_URL; ?>patient/list" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- بطاقات معلومات المريض -->
+    <!-- Patient info cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon blue">
@@ -27,7 +27,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo htmlspecialchars($patient->name); ?></h3>
-                <p>اسم المريض</p>
+                <p>Patient name</p>
             </div>
         </div>
 
@@ -37,7 +37,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $patient->id; ?></h3>
-                <p>رقم المريض</p>
+                <p>Patient number</p>
             </div>
         </div>
 
@@ -47,7 +47,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo date('Y-m-d', strtotime($patient->created_at)); ?></h3>
-                <p>تاريخ التسجيل</p>
+                <p>Registration date</p>
             </div>
         </div>
 
@@ -64,17 +64,17 @@
                 <i class="fas fa-birthday-cake"></i>
             </div>
             <div class="stat-details">
-                <h3><?php echo $age ? $age . ' سنة' : 'غير محدد'; ?></h3>
-                <p>العمر</p>
+                <h3><?php echo $age ? $age . ' years' : 'Not specified'; ?></h3>
+                <p>Age</p>
             </div>
         </div>
     </div>
 
-    <!-- نموذج تعديل المريض -->
+    <!-- Edit patient form -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-edit"></i> تعديل بيانات المريض</h3>
-            <span class="required-badge">* الحقول الإلزامية</span>
+            <h3><i class="fas fa-edit"></i> Edit patient details</h3>
+            <span class="required-badge">* Required fields</span>
         </div>
         <div class="card-body">
             <?php if (Session::hasFlash('error')): ?>
@@ -98,11 +98,11 @@
                     <div class="form-group">
                         <label for="name">
                             <i class="fas fa-user"></i>
-                            الاسم الكامل
+                            Full name
                             <span class="required">*</span>
                         </label>
                         <input type="text" id="name" name="name"
-                            placeholder="أدخل الاسم الكامل للمريض"
+                            placeholder="Enter the patient's full name"
                             value="<?php echo htmlspecialchars($patient->name); ?>"
                             required autofocus>
                     </div>
@@ -110,10 +110,10 @@
                     <div class="form-group">
                         <label for="national_id">
                             <i class="fas fa-id-card"></i>
-                            رقم الهوية
+                            ID number
                         </label>
                         <input type="text" id="national_id" name="national_id"
-                            placeholder="أدخل رقم الهوية (اختياري)"
+                            placeholder="Enter the ID number (optional)"
                             value="<?php echo htmlspecialchars($patient->national_id ?? ''); ?>">
                     </div>
                 </div>
@@ -122,17 +122,17 @@
                     <div class="form-group">
                         <label for="birth_date">
                             <i class="fas fa-birthday-cake"></i>
-                            تاريخ الميلاد
+                            Date of birth
                         </label>
                         <input type="date" id="birth_date" name="birth_date"
                             value="<?php echo $patient->birth_date; ?>">
-                        <small class="form-hint">سيتم حساب العمر تلقائياً</small>
+                        <small class="form-hint">Age is calculated automatically</small>
                     </div>
 
                     <div class="form-group">
                         <label for="phone">
                             <i class="fas fa-phone"></i>
-                            رقم الهاتف
+                            Phone number
                             <span class="required">*</span>
                         </label>
                         <input type="tel" id="phone" name="phone"
@@ -146,15 +146,15 @@
                     <div class="form-group">
                         <label for="gender">
                             <i class="fas fa-venus-mars"></i>
-                            الجنس
+                            Gender
                         </label>
                         <select id="gender" name="gender">
-                            <option value="">-- اختر الجنس --</option>
+                            <option value="">-- Select gender --</option>
                             <option value="male" <?php echo ($patient->gender == 'male') ? 'selected' : ''; ?>>
-                                <i class="fas fa-mars"></i> ذكر
+                                <i class="fas fa-mars"></i> Male
                             </option>
                             <option value="female" <?php echo ($patient->gender == 'female') ? 'selected' : ''; ?>>
-                                <i class="fas fa-venus"></i> أنثى
+                                <i class="fas fa-venus"></i> Female
                             </option>
                         </select>
                     </div>
@@ -162,10 +162,10 @@
                     <div class="form-group">
                         <label for="blood_type">
                             <i class="fas fa-tint"></i>
-                            فصيلة الدم
+                            Blood type
                         </label>
                         <select id="blood_type" name="blood_type">
-                            <option value="">-- اختر فصيلة الدم --</option>
+                            <option value="">-- Select blood type --</option>
                             <option value="A+" <?php echo ($patient->blood_type ?? '') == 'A+' ? 'selected' : ''; ?>>A+</option>
                             <option value="A-" <?php echo ($patient->blood_type ?? '') == 'A-' ? 'selected' : ''; ?>>A-</option>
                             <option value="B+" <?php echo ($patient->blood_type ?? '') == 'B+' ? 'selected' : ''; ?>>B+</option>
@@ -181,41 +181,54 @@
                 <div class="form-group">
                     <label for="address">
                         <i class="fas fa-map-marker-alt"></i>
-                        العنوان
+                        Address
                     </label>
                     <textarea id="address" name="address" rows="2"
-                        placeholder="أدخل العنوان الكامل (اختياري)"><?php echo htmlspecialchars($patient->address ?? ''); ?></textarea>
+                        placeholder="Enter the full address (optional)"><?php echo htmlspecialchars($patient->address ?? ''); ?></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="county"><i class="fas fa-map"></i> County</label>
+                        <input type="text" id="county" name="county" maxlength="100"
+                            value="<?php echo htmlspecialchars($patient->county ?? ''); ?>">
+                    </div>
+                    <div class="form-group">
+                        <label for="sub_county"><i class="fas fa-map-pin"></i> Sub-county</label>
+                        <input type="text" id="sub_county" name="sub_county" maxlength="100"
+                            value="<?php echo htmlspecialchars($patient->sub_county ?? ''); ?>">
+                    </div>
                 </div>
 
                 <div class="form-actions">
                     <button type="submit" class="btn-submit">
-                        <i class="fas fa-save"></i> حفظ التغييرات
+                        <i class="fas fa-save"></i> Save changes
                     </button>
                     <a href="<?php echo BASE_URL; ?>patient/list" class="btn-cancel">
-                        <i class="fas fa-times"></i> إلغاء
+                        <i class="fas fa-times"></i> Cancel
                     </a>
                     <a href="<?php echo BASE_URL; ?>patient/views/<?php echo $patient->id; ?>" class="btn-view">
-                        <i class="fas fa-eye"></i> عرض التفاصيل
+                        <i class="fas fa-eye"></i> View details
                     </a>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- معلومات إضافية -->
+    <!-- Additional information -->
     <div class="info-card">
         <div class="info-icon">
             <i class="fas fa-info-circle"></i>
         </div>
         <div class="info-content">
-            <h4>ملاحظة مهمة</h4>
-            <p>تعديل بيانات المريض سيؤثر على جميع السجلات المرتبطة به. تأكد من صحة البيانات المدخلة.</p>
+            <h4>Important note</h4>
+            <p>Editing patient details affects all linked records. Make sure the entered data is correct.</p>
         </div>
     </div>
 </div>
 
 <style>
-    /* ===== التصميم العام ===== */
+    /* ===== General styles ===== */
     .patient-edit-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -224,7 +237,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== رأس الصفحة ===== */
+    /* ===== Page header ===== */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -286,7 +299,7 @@
         transform: translateY(-2px);
     }
 
-    /* ===== بطاقات الإحصائيات ===== */
+    /* ===== Stats cards ===== */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -357,7 +370,7 @@
         font-size: 14px;
     }
 
-    /* ===== البطاقة الرئيسية ===== */
+    /* ===== Main card ===== */
     .card {
         background: white;
         border-radius: 12px;
@@ -404,7 +417,7 @@
         padding: 25px;
     }
 
-    /* ===== النموذج ===== */
+    /* ===== Form ===== */
     .patient-form {
         max-width: 800px;
         margin: 0 auto;
@@ -542,7 +555,7 @@
         border-color: #0066cc;
     }
 
-    /* ===== التنبيهات ===== */
+    /* ===== Alerts ===== */
     .alert {
         padding: 15px 20px;
         border-radius: 8px;
@@ -554,13 +567,13 @@
 
     .alert-error {
         background: #fee9ed;
-        border-right: 4px solid #dc3545;
+        border-left: 4px solid #dc3545;
         color: #b71c3a;
     }
 
     .alert-success {
         background: #e8f5e9;
-        border-right: 4px solid #2e7d32;
+        border-left: 4px solid #2e7d32;
         color: #1e5a1f;
     }
 
@@ -568,7 +581,7 @@
         font-size: 20px;
     }
 
-    /* ===== بطاقة معلومات ===== */
+    /* ===== Info card ===== */
     .info-card {
         background: linear-gradient(135deg, #e3f2fd 0%, #bbdef5 100%);
         border-radius: 12px;
@@ -606,7 +619,7 @@
         font-size: 14px;
     }
 
-    /* ===== تصميم متجاوب ===== */
+    /* ===== Responsive design ===== */
     @media (max-width: 768px) {
         .patient-edit-container {
             padding: 15px;

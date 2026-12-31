@@ -2,8 +2,8 @@
 <div class="visits-container">
     <div class="page-header">
         <div>
-            <h1>سجل الزيارات</h1>
-            <p class="subtitle">عرض جميع زيارات المرضى</p>
+            <h1>Visit history</h1>
+            <p class="subtitle">View all patient visits</p>
         </div>
         <div class="header-date">
             <i class="fas fa-calendar-alt"></i>
@@ -11,33 +11,33 @@
         </div>
     </div>
 
-    <!-- أزرار التصفية -->
+    <!-- Filter buttons -->
     <div class="filter-tabs">
         <a href="<?php echo BASE_URL; ?>visit/list?filter=all" class="filter-btn <?php echo $filter == 'all' ? 'active' : ''; ?>">
-            <i class="fas fa-list"></i> الكل
+            <i class="fas fa-list"></i> All
         </a>
         <a href="<?php echo BASE_URL; ?>visit/list?filter=today" class="filter-btn <?php echo $filter == 'today' ? 'active' : ''; ?>">
-            <i class="fas fa-calendar-day"></i> اليوم
+            <i class="fas fa-calendar-day"></i> Today
         </a>
         <a href="<?php echo BASE_URL; ?>visit/list?filter=my" class="filter-btn <?php echo $filter == 'my' ? 'active' : ''; ?>">
-            <i class="fas fa-user-md"></i> زياراتي
+            <i class="fas fa-user-md"></i> My visits
         </a>
     </div>
 
-    <!-- قائمة الزيارات -->
+    <!-- Visit list -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-history"></i> قائمة الزيارات</h3>
+            <h3><i class="fas fa-history"></i> Visit list</h3>
             <div class="search-box">
                 <i class="fas fa-search"></i>
-                <input type="text" id="searchVisit" placeholder="بحث...">
+                <input type="text" id="searchVisit" placeholder="Search...">
             </div>
         </div>
         <div class="card-body">
             <?php if (empty($visits)): ?>
                 <div class="empty-state">
                     <i class="fas fa-calendar-times"></i>
-                    <p>لا توجد زيارات</p>
+                    <p>No visits</p>
                 </div>
             <?php else: ?>
                 <div class="visits-list" id="visitsList">
@@ -54,7 +54,7 @@
                                     </a>
                                 </h4>
                                 <p class="visit-meta">
-                                    <i class="fas fa-user-md"></i> د. <?php echo htmlspecialchars($visit->doctor_name); ?> |
+                                    <i class="fas fa-user-md"></i> Dr. <?php echo htmlspecialchars($visit->doctor_name); ?> |
                                     <i class="fas fa-clock"></i> <?php echo date('H:i', strtotime($visit->visit_date)); ?>
                                 </p>
                                 <?php if ($visit->diagnosis): ?>
@@ -196,7 +196,7 @@
 
     .search-box i {
         position: absolute;
-        right: 12px;
+        left: 12px;
         top: 50%;
         transform: translateY(-50%);
         color: #6c757d;
@@ -204,7 +204,7 @@
 
     .search-box input {
         width: 100%;
-        padding: 8px 35px 8px 12px;
+        padding: 8px 12px 8px 35px;
         border: 1px solid #dee2e6;
         border-radius: 8px;
     }

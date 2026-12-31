@@ -32,7 +32,6 @@ class CSRF
             session_start();
         }
 
-
         if (empty($_SESSION['csrf_token'])) {
             return false;
         }
@@ -93,7 +92,7 @@ class CSRF
     }
 
     /**
-     * التحقق من التوكن في طلب POST (دالة مساعدة)
+     * Validate the token on a POST request (helper)
      * @return bool
      */
     public static function checkPost()
@@ -103,7 +102,7 @@ class CSRF
     }
 
     /**
-     * التحقق من التوكن في طلب AJAX (من الرأس)
+     * Validate the token on an AJAX request (from headers)
      * @return bool
      */
     public static function checkHeader()

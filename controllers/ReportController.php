@@ -20,7 +20,7 @@ class ReportController extends Controller
     {
         $pdo = Database::getInstance();
 
-        // إحصائيات سريعة
+        // Quick statistics
         $totalConsumption = $pdo->query("SELECT COALESCE(SUM(quantity), 0) as total FROM inventory_transactions WHERE type = 'remove' AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)")->fetch()->total;
         $totalMedicines = $pdo->query("SELECT COUNT(*) as count FROM medicines")->fetch()->count;
         $totalPrescriptions = $pdo->query("SELECT COUNT(*) as count FROM prescriptions")->fetch()->count;

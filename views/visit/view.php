@@ -1,10 +1,10 @@
 <!-- views/visit/view.php -->
 <div class="visit-details-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>تفاصيل الزيارة</h1>
-            <p class="subtitle">زيارة رقم #<?php echo $visit->id; ?> للمريض <?php echo htmlspecialchars($visit->patient_name); ?></p>
+            <h1>Visit details</h1>
+            <p class="subtitle">Visit No. #<?php echo $visit->id; ?> for the patient <?php echo htmlspecialchars($visit->patient_name); ?></p>
         </div>
 
         <div class="header-actions">
@@ -13,15 +13,33 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
             <a href="<?php echo BASE_URL; ?>patient/views/<?php echo $visit->patient_id; ?>" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة للمريض
+                <i class="fas fa-arrow-right"></i> Back to patient
             </a>
             <a href="<?php echo BASE_URL; ?>visit/list" class="btn-back">
-                <i class="fas fa-list"></i> قائمة الزيارات
+                <i class="fas fa-list"></i> Visit list
             </a>
+            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_NURSE, ROLE_DOCTOR])): ?>
+                <a href="<?php echo BASE_URL; ?>visit/triage/<?php echo $visit->id; ?>" class="btn-back">
+                    <i class="fas fa-heartbeat"></i> Vitals
+                </a>
+            <?php endif; ?>
+            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
+                <a href="<?php echo BASE_URL; ?>lab/create?patient_id=<?php echo $visit->patient_id; ?>&visit_id=<?php echo $visit->id; ?>" class="btn-back">
+                    <i class="fas fa-flask"></i> Order tests
+                </a>
+                <a href="<?php echo BASE_URL; ?>referral/create?patient_id=<?php echo $visit->patient_id; ?>&visit_id=<?php echo $visit->id; ?>" class="btn-back">
+                    <i class="fas fa-exchange-alt"></i> Refer
+                </a>
+            <?php endif; ?>
+            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_CASHIER, ROLE_SECRETARY])): ?>
+                <a href="<?php echo BASE_URL; ?>billing/create?patient_id=<?php echo $visit->patient_id; ?>&visit_id=<?php echo $visit->id; ?>" class="btn-back">
+                    <i class="fas fa-file-invoice"></i> Invoice
+                </a>
+            <?php endif; ?>
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات الزيارة -->
+    <!-- Visit stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon blue">
@@ -29,7 +47,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo date('Y-m-d', strtotime($visit->visit_date)); ?></h3>
-                <p>تاريخ الزيارة</p>
+                <p>Visit date</p>
             </div>
         </div>
 
@@ -39,7 +57,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo date('H:i', strtotime($visit->visit_date)); ?></h3>
-                <p>وقت الزيارة</p>
+                <p>Visit time</p>
             </div>
         </div>
 
@@ -48,8 +66,8 @@
                 <i class="fas fa-user-md"></i>
             </div>
             <div class="stat-details">
-                <h3>د. <?php echo htmlspecialchars($visit->doctor_name); ?></h3>
-                <p>الطبيب المعالج</p>
+                <h3>Dr. <?php echo htmlspecialchars($visit->doctor_name); ?></h3>
+                <p>Attending doctor</p>
             </div>
         </div>
 
@@ -61,16 +79,50 @@
                 <h3>
                     <span class="badge badge-<?php echo $visit->status; ?>">
                         <?php
-                        echo $visit->status == 'completed' ? 'مكتملة' : ($visit->status == 'in-progress' ? 'قيد العلاج' : ($visit->status == 'waiting' ? 'انتظار' : 'ملغية'));
+                        echo $visit->status == 'completed' ? 'Completed' : ($visit->status == 'in-progress' ? 'In treatment' : ($visit->status == 'waiting' ? 'Waiting' : 'Cancelled'));
                         ?>
                     </span>
                 </h3>
-                <p>حالة الزيارة</p>
+                <p>Visit status</p>
             </div>
         </div>
     </div>
 
-    <!-- معلومات المريض -->
+    <?php
+    $hasVitals = $visit->temperature_c !== null || $visit->bp_systolic !== null
+        || $visit->pulse_bpm !== null || $visit->spo2 !== null;
+    if ($hasVitals): ?>
+        <div class="vitals-strip">
+            <?php if ($visit->triage_category): ?>
+                <span class="vital-chip triage-<?php echo $visit->triage_category; ?>">
+                    <i class="fas fa-exclamation-circle"></i> <?php echo ucfirst($visit->triage_category); ?>
+                </span>
+            <?php endif; ?>
+            <?php if ($visit->temperature_c !== null): ?>
+                <span class="vital-chip"><i class="fas fa-thermometer-half"></i> <?php echo $visit->temperature_c; ?>°C</span>
+            <?php endif; ?>
+            <?php if ($visit->bp_systolic !== null): ?>
+                <span class="vital-chip"><i class="fas fa-heart"></i> BP <?php echo $visit->bp_systolic; ?>/<?php echo $visit->bp_diastolic; ?></span>
+            <?php endif; ?>
+            <?php if ($visit->pulse_bpm !== null): ?>
+                <span class="vital-chip"><i class="fas fa-heartbeat"></i> <?php echo $visit->pulse_bpm; ?> bpm</span>
+            <?php endif; ?>
+            <?php if ($visit->resp_rate !== null): ?>
+                <span class="vital-chip"><i class="fas fa-wind"></i> RR <?php echo $visit->resp_rate; ?></span>
+            <?php endif; ?>
+            <?php if ($visit->spo2 !== null): ?>
+                <span class="vital-chip"><i class="fas fa-lungs"></i> SpO2 <?php echo $visit->spo2; ?>%</span>
+            <?php endif; ?>
+            <?php if ($visit->weight_kg !== null): ?>
+                <span class="vital-chip"><i class="fas fa-weight"></i> <?php echo $visit->weight_kg; ?> kg</span>
+            <?php endif; ?>
+            <?php if ($visit->height_cm !== null): ?>
+                <span class="vital-chip"><i class="fas fa-ruler-vertical"></i> <?php echo $visit->height_cm; ?> cm</span>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- Patient information -->
     <div class="patient-summary-card">
         <div class="patient-avatar">
             <i class="fas fa-user-circle fa-3x"></i>
@@ -78,80 +130,80 @@
         <div class="patient-info">
             <h3><?php echo htmlspecialchars($visit->patient_name); ?></h3>
             <p>
-                <i class="fas fa-id-card"></i> <?php echo htmlspecialchars($visit->patient_national_id ?? 'لا يوجد'); ?> |
+                <i class="fas fa-id-card"></i> <?php echo htmlspecialchars($visit->patient_national_id ?? 'None'); ?> |
                 <i class="fas fa-phone"></i> <?php
                                                 $patientModel = new Patient();
                                                 $patient = $patientModel->find($visit->patient_id);
-                                                echo htmlspecialchars($patient->phone ?? 'لا يوجد');
+                                                echo htmlspecialchars($patient->phone ?? 'None');
                                                 ?>
             </p>
         </div>
         <div class="patient-actions">
             <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $visit->patient_id; ?>" class="btn-action">
-                <i class="fas fa-prescription"></i> وصفة
+                <i class="fas fa-prescription"></i> Prescription
             </a>
         </div>
     </div>
 
-    <!-- تفاصيل الزيارة -->
+    <!-- Visit details -->
     <div class="details-grid">
-        <!-- الشكوى -->
+        <!-- Complaint -->
         <div class="detail-card">
             <div class="detail-header">
                 <i class="fas fa-head-side-cough"></i>
-                <h3>الشكوى الرئيسية</h3>
+                <h3>Chief complaint</h3>
             </div>
             <div class="detail-body">
                 <?php if ($visit->complaint): ?>
                     <p><?php echo nl2br(htmlspecialchars($visit->complaint)); ?></p>
                 <?php else: ?>
-                    <p class="text-muted">لا توجد شكوى مسجلة</p>
+                    <p class="text-muted">No complaint recorded</p>
                 <?php endif; ?>
             </div>
         </div>
 
-        <!-- التشخيص -->
+        <!-- Diagnosis -->
         <div class="detail-card">
             <div class="detail-header">
                 <i class="fas fa-stethoscope"></i>
-                <h3>التشخيص</h3>
+                <h3>Diagnosis</h3>
             </div>
             <div class="detail-body">
                 <?php if ($visit->diagnosis): ?>
                     <p><?php echo nl2br(htmlspecialchars($visit->diagnosis)); ?></p>
                 <?php else: ?>
-                    <p class="text-muted">لا يوجد تشخيص مسجل</p>
+                    <p class="text-muted">No diagnosis recorded</p>
                 <?php endif; ?>
             </div>
         </div>
 
-        <!-- ملاحظات إضافية -->
+        <!-- Additional notes -->
         <div class="detail-card full-width">
             <div class="detail-header">
                 <i class="fas fa-notes-medical"></i>
-                <h3>ملاحظات إضافية</h3>
+                <h3>Additional notes</h3>
             </div>
             <div class="detail-body">
                 <?php if ($visit->notes): ?>
                     <p><?php echo nl2br(htmlspecialchars($visit->notes)); ?></p>
                 <?php else: ?>
-                    <p class="text-muted">لا توجد ملاحظات إضافية</p>
+                    <p class="text-muted">No additional notes</p>
                 <?php endif; ?>
             </div>
         </div>
     </div>
 
-    <!-- الوصفات المرتبطة بالزيارة -->
+    <!-- Prescriptions linked to the visit -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-prescription"></i> الوصفات الطبية المرتبطة</h3>
+            <h3><i class="fas fa-prescription"></i> Linked prescriptions</h3>
             <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $visit->patient_id; ?>&visit_id=<?php echo $visit->id; ?>" class="btn-add-small">
-                <i class="fas fa-plus"></i> إضافة وصفة
+                <i class="fas fa-plus"></i> Add prescription
             </a>
         </div>
         <div class="card-body">
             <?php
-            // جلب الوصفات المرتبطة بهذه الزيارة
+            // Fetch prescriptions linked to this visit
             $prescriptionModel = new Prescription();
             $prescriptions = $prescriptionModel->getByVisit($visit->id);
             ?>
@@ -159,24 +211,24 @@
             <?php if (empty($prescriptions)): ?>
                 <div class="empty-state">
                     <i class="fas fa-prescription-bottle"></i>
-                    <p>لا توجد وصفات طبية مرتبطة بهذه الزيارة</p>
+                    <p>No prescriptions linked to this visit</p>
                 </div>
             <?php else: ?>
                 <div class="prescriptions-list">
                     <?php foreach ($prescriptions as $presc): ?>
                         <div class="prescription-item">
                             <div class="prescription-header">
-                                <span class="prescription-id">وصفة #<?php echo $presc->id; ?></span>
+                                <span class="prescription-id">Prescription #<?php echo $presc->id; ?></span>
                                 <span class="prescription-date"><?php echo date('Y-m-d', strtotime($presc->created_at)); ?></span>
                             </div>
                             <div class="prescription-body">
                                 <span class="badge badge-<?php echo $presc->status == 'dispensed' ? 'success' : 'warning'; ?>">
-                                    <?php echo $presc->status == 'dispensed' ? 'تم الصرف' : 'قيد الانتظار'; ?>
+                                    <?php echo $presc->status == 'dispensed' ? 'Dispensed' : 'Pending'; ?>
                                 </span>
                             </div>
                             <div class="prescription-footer">
                                 <a href="<?php echo BASE_URL; ?>prescription/views/<?php echo $presc->id; ?>" class="btn-view">
-                                    عرض التفاصيل <i class="fas fa-arrow-left"></i>
+                                    View details <i class="fas fa-arrow-left"></i>
                                 </a>
                             </div>
                         </div>
@@ -186,24 +238,24 @@
         </div>
     </div>
 
-    <!-- أزرار الإجراءات السفلية -->
+    <!-- Bottom action buttons -->
     <div class="action-buttons-bottom">
         <a href="<?php echo BASE_URL; ?>visit/list" class="btn-secondary">
-            <i class="fas fa-list"></i> جميع الزيارات
+            <i class="fas fa-list"></i> All visits
         </a>
         <a href="<?php echo BASE_URL; ?>patient/views/<?php echo $visit->patient_id; ?>" class="btn-primary">
-            <i class="fas fa-user"></i> صفحة المريض
+            <i class="fas fa-user"></i> Patient page
         </a>
         <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
             <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $visit->patient_id; ?>&visit_id=<?php echo $visit->id; ?>" class="btn-success">
-                <i class="fas fa-prescription"></i> إنشاء وصفة
+                <i class="fas fa-prescription"></i> Create prescription
             </a>
         <?php endif; ?>
     </div>
 </div>
 
 <style>
-    /* ===== التصميم العام ===== */
+    /* ===== General styles ===== */
     .visit-details-container {
         max-width: 1200px;
         margin: 0 auto;
@@ -212,7 +264,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== رأس الصفحة ===== */
+    /* ===== Page header ===== */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -274,7 +326,27 @@
         transform: translateY(-2px);
     }
 
-    /* ===== بطاقات الإحصائيات ===== */
+    /* ===== Vitals strip ===== */
+    .vitals-strip {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+    .vital-chip {
+        background: #e7f3ff;
+        border: 1px solid #b8daff;
+        color: #1e2b37;
+        padding: 8px 14px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .vital-chip.triage-emergency { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+    .vital-chip.triage-urgent { background: #fff3cd; border-color: #ffc107; color: #856404; }
+    .vital-chip.triage-normal { background: #d4edda; border-color: #28a745; color: #155724; }
+
+    /* ===== Stats cards ===== */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -344,7 +416,7 @@
         font-size: 13px;
     }
 
-    /* ===== بطاقة ملخص المريض ===== */
+    /* ===== Patient summary card ===== */
     .patient-summary-card {
         background: white;
         border-radius: 12px;
@@ -397,7 +469,7 @@
         color: white;
     }
 
-    /* ===== شبكة التفاصيل ===== */
+    /* ===== Details grid ===== */
     .details-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -447,7 +519,7 @@
         line-height: 1.6;
     }
 
-    /* ===== البطاقة العامة ===== */
+    /* ===== General card ===== */
     .card {
         background: white;
         border-radius: 12px;
@@ -484,7 +556,7 @@
         padding: 25px;
     }
 
-    /* ===== قائمة الوصفات ===== */
+    /* ===== Prescription list ===== */
     .prescriptions-list {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -495,7 +567,7 @@
         background: #f8f9fa;
         border-radius: 10px;
         overflow: hidden;
-        border-right: 4px solid #0066cc;
+        border-left: 4px solid #0066cc;
         transition: all 0.3s;
     }
 
@@ -564,7 +636,7 @@
         background: #0052a3;
     }
 
-    /* ===== أزرار الإجراءات السفلية ===== */
+    /* ===== Bottom action buttons ===== */
     .action-buttons-bottom {
         display: flex;
         justify-content: center;
@@ -624,7 +696,7 @@
         transform: translateY(-2px);
     }
 
-    /* ===== الشارات ===== */
+    /* ===== Badges ===== */
     .badge {
         display: inline-block;
         padding: 4px 8px;
@@ -658,7 +730,7 @@
         color: #856404;
     }
 
-    /* ===== حالة فارغة ===== */
+    /* ===== Empty state ===== */
     .empty-state {
         text-align: center;
         padding: 40px 20px;
@@ -679,7 +751,7 @@
         color: #6c757d;
     }
 
-    /* ===== تصميم متجاوب ===== */
+    /* ===== Responsive design ===== */
     @media (max-width: 768px) {
         .visit-details-container {
             padding: 15px;

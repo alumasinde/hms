@@ -40,7 +40,7 @@ class API {
     }
 }
 
-// التحقق من الأدوية عند إدخال الكمية
+// Check medicine availability when a quantity is entered
 document.addEventListener('input', function(e) {
     if (e.target.classList.contains('quantity-input')) {
         const medicineSelect = e.target.closest('.medicine-item').querySelector('.medicine-select');
@@ -50,20 +50,20 @@ document.addEventListener('input', function(e) {
             
             API.checkMedicine(medicineId, quantity).then(data => {
                 if (!data.available) {
-                    showNotification(`تنبيه: ${data.medicine_name} المتوفر فقط ${data.current_stock}`, 'warning');
+                    showNotification(`Alert: ${data.medicine_name} only ${data.current_stock} in stock`, 'warning');
                 }
             });
         }
     }
 });
 
-// استطلاع التنبيهات كل 30 ثانية
+// Poll notifications every 30 seconds
 setInterval(async () => {
     if (typeof BASE_URL !== 'undefined') {
         const data = await API.getNotifications();
         if (data.count > 0) {
-            // يمكن تحديث شارة التنبيهات هنا
-            console.log('لديك', data.count, 'تنبيهات جديدة');
+            // The notification badge can be updated here
+            console.log('You have', data.count, 'new notifications');
         }
     }
 }, 30000);

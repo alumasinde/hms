@@ -8,7 +8,7 @@ class Auth
         $pdo = Database::getInstance();
 
         if (!$pdo) {
-            die("not data base");
+            die("Database connection failed");
         }
         $stmt = $pdo->prepare("SELECT *FROM users WHERE email=:email AND is_active = 1");
         $stmt->execute([':email' => $email]);
@@ -131,7 +131,7 @@ class Auth
     {
         if (!self::check()) return false;
 
-        // Admin لديه كل الصلاحيات
+        // Admin has every permission
         if (self::has_role(ROLE_ADMIN)) {
             return true;
         }

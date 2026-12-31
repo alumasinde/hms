@@ -51,11 +51,11 @@ class PrescriptionController extends Controller
         $items = $_POST['items'] ?? [];
 
         if (empty($patientId) || empty($items)) {
-            Session::flash('error', 'يجب اختيار مريض وإضافة أدوية');
+            Session::flash('error', 'Please select a patient and add medicines');
             $this->redirect('prescriptions/create');
         }
 
-        // إنشاء وصفة جديدة
+        // Create the prescription
         $prescriptionData = [
             'patient_id' => $patientId,
             'doctor_id' => Auth::id(),
@@ -65,11 +65,11 @@ class PrescriptionController extends Controller
 
         $prescriptionId = $this->prescriptionModel->create($prescriptionData);
         if (!$prescriptionId) {
-            Session::flash('error', 'حدث خطأ أثناء إنشاء الوصفة');
+            Session::flash('error', 'An error occurred while creating the prescription');
             $this->redirect('prescriptions/create');
         }
 
-        // إضافة العناصر
+        // Add the items
         foreach ($items as $item) {
             $this->prescriptionModel->addItem([
                 'prescription_id' => $prescriptionId,
@@ -80,7 +80,7 @@ class PrescriptionController extends Controller
             ]);
         }
 
-        Session::flash('success', 'تم إنشاء الوصفة بنجاح');
+        Session::flash('success', 'Prescription created successfully');
         $this->redirect('prescription/views/' . $prescriptionId);
     }
 
@@ -88,7 +88,7 @@ class PrescriptionController extends Controller
     {
 
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
 
@@ -105,7 +105,7 @@ class PrescriptionController extends Controller
     {
 
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
 

@@ -4,7 +4,7 @@
 class ControlController extends Controller
 {
     /**
-     * تحديد صلاحيات الوصول لكل دالة
+     * Define access permissions for each method
      */
     public function middleware()
     {
@@ -27,10 +27,10 @@ class ControlController extends Controller
         ];
     }
 
-    // ==================== تحديث المحرر ====================
+    // ==================== Add editor ====================
     public function updateEditor()
     {
-        // عرض النموذج
+        // Show the form
         $this->view('control.update-editor');
     }
 
@@ -42,9 +42,9 @@ class ControlController extends Controller
             $phone = $_POST['phone'] ?? '';
             $role = $_POST['role'] ?? 'editor';
 
-            // التحقق من صحة البيانات
+            // Validate the input
             if (empty($name) || empty($email)) {
-                Session::flash('error', 'الاسم والبريد الإلكتروني مطلوبان');
+                Session::flash('error', 'Name and email are required');
                 $this->redirect('control/updateEditor');
                 return;
             }
@@ -52,11 +52,11 @@ class ControlController extends Controller
             try {
                 $pdo = Database::getInstance();
 
-                // التحقق من عدم تكرار البريد
+                // Check the email is not already used
                 $check = $pdo->prepare("SELECT id FROM editors WHERE email = ?");
                 $check->execute([$email]);
                 if ($check->fetch()) {
-                    Session::flash('error', 'البريد الإلكتروني مستخدم بالفعل');
+                    Session::flash('error', 'Email already in use');
                     $this->redirect('control/updateEditor');
                     return;
                 }
@@ -67,20 +67,20 @@ class ControlController extends Controller
                 ");
                 $stmt->execute([$name, $email, $phone, $role]);
 
-                // تسجيل النشاط
-                $this->logActivity('إضافة محرر جديد', "تم إضافة المحرر: $name");
+                // Log the activity
+                $this->logActivity('New editor added', "Editor added: $name");
 
-                Session::flash('success', 'تم إضافة المحرر بنجاح');
+                Session::flash('success', 'Editor added successfully');
                 $this->redirect('dashboard');
             } catch (PDOException $e) {
                 error_log("Error adding editor: " . $e->getMessage());
-                Session::flash('error', 'حدث خطأ في قاعدة البيانات');
+                Session::flash('error', 'A database error occurred');
                 $this->redirect('control/updateEditor');
             }
         }
     }
 
-    // ==================== تعديل المحرر ====================
+    // ==================== Edit editor ====================
     public function editEditor($id = null)
     {
         if (!$id) {
@@ -93,7 +93,7 @@ class ControlController extends Controller
         $editor = $stmt->fetch();
 
         if (!$editor) {
-            Session::flash('error', 'المحرر غير موجود');
+            Session::flash('error', 'Editor not found');
             $this->redirect('dashboard');
         }
 
@@ -111,7 +111,7 @@ class ControlController extends Controller
         $phone = $_POST['phone'] ?? '';
 
         if (empty($name) || empty($email)) {
-            Session::flash('error', 'الاسم والبريد الإلكتروني مطلوبان');
+            Session::flash('error', 'Name and email are required');
             $this->redirect('control/editEditor/' . $id);
             return;
         }
@@ -119,11 +119,11 @@ class ControlController extends Controller
         try {
             $pdo = Database::getInstance();
 
-            // التحقق من عدم تكرار البريد لمستخدم آخر
+            // Check the email is not used by another user
             $check = $pdo->prepare("SELECT id FROM editors WHERE email = ? AND id != ?");
             $check->execute([$email, $id]);
             if ($check->fetch()) {
-                Session::flash('error', 'البريد الإلكتروني مستخدم بالفعل');
+                Session::flash('error', 'Email already in use');
                 $this->redirect('control/editEditor/' . $id);
                 return;
             }
@@ -133,20 +133,20 @@ class ControlController extends Controller
             ");
             $stmt->execute([$name, $email, $phone, $id]);
 
-            Session::flash('success', 'تم تعديل المحرر بنجاح');
+            Session::flash('success', 'Editor updated successfully');
             $this->redirect('dashboard');
         } catch (PDOException $e) {
             error_log("Error updating editor: " . $e->getMessage());
-            Session::flash('error', 'حدث خطأ في قاعدة البيانات');
+            Session::flash('error', 'A database error occurred');
             $this->redirect('control/editEditor/' . $id);
         }
     }
 
-    // ==================== تغيير النشاط ====================
+    // ==================== Change status ====================
     public function changeActivity()
     {
         $pdo = Database::getInstance();
-        // جلب قائمة المحررين
+        // Fetch the list of editors
         $editors = $pdo->query("SELECT id, name, is_active FROM editors")->fetchAll();
         $this->view('control.change-activity', ['editors' => $editors]);
     }
@@ -165,16 +165,16 @@ class ControlController extends Controller
             $stmt = $pdo->prepare("UPDATE editors SET is_active = ? WHERE id = ?");
             $stmt->execute([$status, $editorId]);
 
-            Session::flash('success', 'تم تغيير حالة النشاط بنجاح');
+            Session::flash('success', 'Status changed successfully');
             $this->redirect('dashboard');
         } catch (PDOException $e) {
             error_log("Error changing activity: " . $e->getMessage());
-            Session::flash('error', 'حدث خطأ في قاعدة البيانات');
+            Session::flash('error', 'A database error occurred');
             $this->redirect('control/changeActivity');
         }
     }
 
-    // ==================== تعديل التوقيع ====================
+    // ==================== Edit signature ====================
     public function editSignature()
     {
         $pdo = Database::getInstance();
@@ -196,20 +196,20 @@ class ControlController extends Controller
             $stmt = $pdo->prepare("UPDATE editors SET signature = ? WHERE id = ?");
             $stmt->execute([$signature, $editorId]);
 
-            Session::flash('success', 'تم تعديل التوقيع بنجاح');
+            Session::flash('success', 'Signature updated successfully');
             $this->redirect('dashboard');
         } catch (PDOException $e) {
             error_log("Error updating signature: " . $e->getMessage());
-            Session::flash('error', 'حدث خطأ في قاعدة البيانات');
+            Session::flash('error', 'A database error occurred');
             $this->redirect('control/editSignature');
         }
     }
 
-    // ==================== تعديل الإجراءات ====================
+    // ==================== Edit actions ====================
     public function editActions($type = null, $id = null)
     {
         $pdo = Database::getInstance();
-        // جلب قائمة الإجراءات
+        // Fetch the list of actions
         $actions = $pdo->query("SELECT * FROM actions ORDER BY created_at DESC")->fetchAll();
         $this->view('control.edit-actions', [
             'actions' => $actions,
@@ -229,7 +229,7 @@ class ControlController extends Controller
         $status = $_POST['status'] ?? 'active';
 
         if (empty($actionName)) {
-            Session::flash('error', 'اسم الإجراء مطلوب');
+            Session::flash('error', 'Action name is required');
             $this->redirect('control/editActions');
             return;
         }
@@ -238,37 +238,37 @@ class ControlController extends Controller
             $pdo = Database::getInstance();
 
             if ($id && is_numeric($id)) {
-                // تحديث إجراء موجود
+                // Update an existing action
                 $stmt = $pdo->prepare("
                     UPDATE actions SET action_name = ?, description = ?, status = ? WHERE id = ?
                 ");
                 $stmt->execute([$actionName, $description, $status, $id]);
-                $message = 'تم تعديل الإجراء بنجاح';
+                $message = 'Action updated successfully';
             } else {
-                // إضافة إجراء جديد
+                // Add a new action
                 $stmt = $pdo->prepare("
                     INSERT INTO actions (action_name, description, status, created_by) 
                     VALUES (?, ?, ?, ?)
                 ");
                 $stmt->execute([$actionName, $description, $status, Auth::id()]);
-                $message = 'تم إضافة الإجراء بنجاح';
+                $message = 'Action added successfully';
             }
 
             Session::flash('success', $message);
             $this->redirect('control/editActions');
         } catch (PDOException $e) {
             error_log("Error saving action: " . $e->getMessage());
-            Session::flash('error', 'حدث خطأ في قاعدة البيانات');
+            Session::flash('error', 'A database error occurred');
             $this->redirect('control/editActions');
         }
     }
 
-    // ==================== تعديل الإنجاز ====================
+    // ==================== Edit achievement ====================
     public function editAchievement($id = null)
     {
         $pdo = Database::getInstance();
 
-        // جلب قائمة المستخدمين (لاختيار صاحب الإنجاز)
+        // Fetch users (to pick the achievement owner)
         $users = $pdo->query("SELECT id, name FROM users")->fetchAll();
 
         $achievement = null;
@@ -299,7 +299,7 @@ class ControlController extends Controller
         $notes = $_POST['notes'] ?? '';
 
         if (empty($title) || empty($userId)) {
-            Session::flash('error', 'عنوان الإنجاز والمستخدم مطلوبان');
+            Session::flash('error', 'Achievement title and user are required');
             $this->redirect('control/editAchievement/' . $id);
             return;
         }
@@ -314,26 +314,26 @@ class ControlController extends Controller
                     WHERE id = ?
                 ");
                 $stmt->execute([$title, $description, $userId, $achievementDate, $status, $notes, $id]);
-                $message = 'تم تعديل الإنجاز بنجاح';
+                $message = 'Achievement updated successfully';
             } else {
                 $stmt = $pdo->prepare("
                     INSERT INTO achievements (title, description, user_id, achievement_date, status, notes) 
                     VALUES (?, ?, ?, ?, ?, ?)
                 ");
                 $stmt->execute([$title, $description, $userId, $achievementDate, $status, $notes]);
-                $message = 'تم إضافة الإنجاز بنجاح';
+                $message = 'Achievement added successfully';
             }
 
             Session::flash('success', $message);
             $this->redirect('control/editAchievement');
         } catch (PDOException $e) {
             error_log("Error saving achievement: " . $e->getMessage());
-            Session::flash('error', 'حدث خطأ في قاعدة البيانات');
+            Session::flash('error', 'A database error occurred');
             $this->redirect('control/editAchievement/' . $id);
         }
     }
 
-    // ==================== تعديل الإنتاج ====================
+    // ==================== Edit production ====================
     public function editProduction($id = null)
     {
         $production = null;
@@ -355,12 +355,12 @@ class ControlController extends Controller
 
         $productName = $_POST['product_name'] ?? '';
         $quantity = $_POST['quantity'] ?? 0;
-        $unit = $_POST['unit'] ?? 'قطعة';
+        $unit = $_POST['unit'] ?? 'piece';
         $productionDate = $_POST['production_date'] ?? date('Y-m-d');
         $notes = $_POST['notes'] ?? '';
 
         if (empty($productName) || $quantity <= 0) {
-            Session::flash('error', 'اسم المنتج والكمية مطلوبان');
+            Session::flash('error', 'Product name and quantity are required');
             $this->redirect('control/editProduction/' . $id);
             return;
         }
@@ -375,30 +375,30 @@ class ControlController extends Controller
                     WHERE id = ?
                 ");
                 $stmt->execute([$productName, $quantity, $unit, $productionDate, $notes, $id]);
-                $message = 'تم تعديل الإنتاج بنجاح';
+                $message = 'Production updated successfully';
             } else {
                 $stmt = $pdo->prepare("
                     INSERT INTO productions (product_name, quantity, unit, production_date, notes, created_by) 
                     VALUES (?, ?, ?, ?, ?, ?)
                 ");
                 $stmt->execute([$productName, $quantity, $unit, $productionDate, $notes, Auth::id()]);
-                $message = 'تم إضافة الإنتاج بنجاح';
+                $message = 'Production added successfully';
             }
 
             Session::flash('success', $message);
             $this->redirect('control/editProduction');
         } catch (PDOException $e) {
             error_log("Error saving production: " . $e->getMessage());
-            Session::flash('error', 'حدث خطأ في قاعدة البيانات');
+            Session::flash('error', 'A database error occurred');
             $this->redirect('control/editProduction/' . $id);
         }
     }
 
-    // ==================== حذف إجراء (اختياري) ====================
+    // ==================== Delete action (optional) ====================
     public function deleteAction($id)
     {
         if (!Auth::has_role(ROLE_ADMIN)) {
-            $this->json(['error' => 'غير مصرح'], 403);
+            $this->json(['error' => 'Not authorized'], 403);
         }
 
         try {
@@ -406,17 +406,17 @@ class ControlController extends Controller
             $stmt = $pdo->prepare("DELETE FROM actions WHERE id = ?");
             $stmt->execute([$id]);
 
-            $this->json(['success' => true, 'message' => 'تم الحذف بنجاح']);
+            $this->json(['success' => true, 'message' => 'Deleted successfully']);
         } catch (PDOException $e) {
-            $this->json(['error' => 'خطأ في الحذف'], 500);
+            $this->json(['error' => 'Delete failed'], 500);
         }
     }
 
-    // ==================== API للطلبات السريعة ====================
+    // ==================== API for quick requests ====================
     public function api()
     {
         if (!$this->isAjax()) {
-            $this->json(['error' => 'طلب غير صالح'], 400);
+            $this->json(['error' => 'Invalid request'], 400);
         }
 
         $action = $_POST['action'] ?? '';
@@ -425,27 +425,27 @@ class ControlController extends Controller
 
         switch ($action) {
             case 'quick_toggle_active':
-                // تبديل حالة التفعيل لمحرر
+                // Toggle an editor active status
                 $pdo = Database::getInstance();
                 $stmt = $pdo->prepare("UPDATE editors SET is_active = NOT is_active WHERE id = ?");
                 $stmt->execute([$id]);
-                $this->json(['success' => true, 'message' => 'تم تغيير الحالة']);
+                $this->json(['success' => true, 'message' => 'Status changed']);
                 break;
 
             case 'quick_delete_action':
-                // حذف إجراء سريع
+                // Quick-delete an action
                 $pdo = Database::getInstance();
                 $stmt = $pdo->prepare("DELETE FROM actions WHERE id = ?");
                 $stmt->execute([$id]);
-                $this->json(['success' => true, 'message' => 'تم الحذف']);
+                $this->json(['success' => true, 'message' => 'Deleted']);
                 break;
 
             default:
-                $this->json(['error' => 'إجراء غير معروف']);
+                $this->json(['error' => 'Unknown action']);
         }
     }
 
-    // دالة مساعدة لتسجيل النشاطات
+    // Helper to log activities
     private function logActivity($action, $description)
     {
         try {

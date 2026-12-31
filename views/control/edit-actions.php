@@ -1,8 +1,8 @@
 <!-- views/control/edit-actions.php -->
 <div class="control-container">
     <div class="page-header">
-        <h1>إدارة الإجراءات</h1>
-        <a href="<?php echo BASE_URL; ?>dashboard" class="btn-back">العودة</a>
+        <h1>Manage actions</h1>
+        <a href="<?php echo BASE_URL; ?>dashboard" class="btn-back">Back</a>
     </div>
 
     <?php if (Session::hasFlash('success')): ?>
@@ -11,44 +11,44 @@
 
     <div class="card">
         <div class="card-header">
-            <h3>إضافة / تعديل إجراء</h3>
+            <h3>Add / Edit action</h3>
         </div>
         <div class="card-body">
             <form method="POST" action="<?php echo BASE_URL; ?>control/editActionsPost/<?php echo $type; ?>/<?php echo $id; ?>">
                 <div class="form-group">
-                    <label>اسم الإجراء</label>
+                    <label>Action name</label>
                     <input type="text" name="action_name" required>
                 </div>
                 <div class="form-group">
-                    <label>الوصف</label>
+                    <label>Description</label>
                     <textarea name="description" rows="3"></textarea>
                 </div>
                 <div class="form-group">
-                    <label>الحالة</label>
+                    <label>Status</label>
                     <select name="status">
-                        <option value="active">نشط</option>
-                        <option value="inactive">غير نشط</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
                     </select>
                 </div>
-                <button type="submit" class="btn-submit">حفظ</button>
+                <button type="submit" class="btn-submit">Save</button>
             </form>
         </div>
     </div>
 
-    <!-- قائمة الإجراءات الحالية -->
+    <!-- Current actions list -->
     <div class="card">
         <div class="card-header">
-            <h3>الإجراءات الحالية</h3>
+            <h3>Current actions</h3>
         </div>
         <div class="card-body">
             <table class="table">
                 <thead>
                     <tr>
-                        <th>الاسم</th>
-                        <th>الوصف</th>
-                        <th>الحالة</th>
-                        <th>تاريخ الإنشاء</th>
-                        <th>الإجراءات</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Creation date</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -58,13 +58,13 @@
                             <td><?php echo htmlspecialchars($action->description); ?></td>
                             <td>
                                 <span class="badge badge-<?php echo $action->status == 'active' ? 'success' : 'secondary'; ?>">
-                                    <?php echo $action->status == 'active' ? 'نشط' : 'غير نشط'; ?>
+                                    <?php echo $action->status == 'active' ? 'Active' : 'Inactive'; ?>
                                 </span>
                             </td>
                             <td><?php echo date('Y-m-d', strtotime($action->created_at)); ?></td>
                             <td>
-                                <a href="<?php echo BASE_URL; ?>control/editActions/type/<?php echo $action->id; ?>" class="btn-sm">تعديل</a>
-                                <button onclick="deleteAction(<?php echo $action->id; ?>)" class="btn-sm btn-danger">حذف</button>
+                                <a href="<?php echo BASE_URL; ?>control/editActions/type/<?php echo $action->id; ?>" class="btn-sm">Edit</a>
+                                <button onclick="deleteAction(<?php echo $action->id; ?>)" class="btn-sm btn-danger">Delete</button>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -76,7 +76,7 @@
 
 <script>
     function deleteAction(id) {
-        if (confirm('هل أنت متأكد من حذف هذا الإجراء؟')) {
+        if (confirm('Are you sure you want to delete this action?')) {
             fetch('<?php echo BASE_URL; ?>control/deleteAction/' + id, {
                     method: 'POST',
                     headers: {
@@ -88,7 +88,7 @@
                     if (data.success) {
                         location.reload();
                     } else {
-                        alert('خطأ: ' + data.error);
+                        alert('Error: ' + data.error);
                     }
                 });
         }

@@ -42,10 +42,10 @@ class ApiController extends Controller
 
     public function getNotifications()
     {
-        // تجريبية
+        // Demo data
         $notifications = [
-            ['id' => 1, 'message' => 'لديك 3 أدوية منخفضة المخزون', 'type' => 'warning'],
-            ['id' => 2, 'message' => 'وصفة جديدة في الانتظار', 'type' => 'info']
+            ['id' => 1, 'message' => 'You have 3 medicines with low stock', 'type' => 'warning'],
+            ['id' => 2, 'message' => 'New prescription pending', 'type' => 'info']
         ];
 
         $this->json([

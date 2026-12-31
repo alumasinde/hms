@@ -1,10 +1,10 @@
 <!-- views/reports/consumption.php -->
 <div class="report-page-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1><i class="fas fa-chart-line"></i> تقرير استهلاك الأدوية</h1>
-            <p class="subtitle">عرض كمية الاستهلاك اليومي أو الشهري للأدوية مع تحليل الاتجاهات</p>
+            <h1><i class="fas fa-chart-line"></i> Medicine consumption report</h1>
+            <p class="subtitle">Show daily or monthly medicine consumption with trend analysis</p>
         </div>
 
         <div class="header-actions">
@@ -13,45 +13,45 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
             <a href="<?php echo BASE_URL; ?>report" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- فلتر الفترة -->
+    <!-- Period filter -->
     <div class="filter-card">
         <form method="GET" class="filter-form">
             <div class="form-row">
                 <div class="form-group">
-                    <label><i class="fas fa-calendar-alt"></i> من تاريخ</label>
+                    <label><i class="fas fa-calendar-alt"></i> From date</label>
                     <input type="date" name="start_date" value="<?php echo $start_date; ?>">
                 </div>
                 <div class="form-group">
-                    <label><i class="fas fa-calendar-alt"></i> إلى تاريخ</label>
+                    <label><i class="fas fa-calendar-alt"></i> To date</label>
                     <input type="date" name="end_date" value="<?php echo $end_date; ?>">
                 </div>
                 <div class="form-group">
-                    <label><i class="fas fa-chart-line"></i> نوع التقرير</label>
+                    <label><i class="fas fa-chart-line"></i> Report type</label>
                     <select name="type">
-                        <option value="daily" <?php echo ($type ?? '') == 'daily' ? 'selected' : ''; ?>>يومي</option>
-                        <option value="monthly" <?php echo ($type ?? '') == 'monthly' ? 'selected' : ''; ?>>شهري</option>
+                        <option value="daily" <?php echo ($type ?? '') == 'daily' ? 'selected' : ''; ?>>Daily</option>
+                        <option value="monthly" <?php echo ($type ?? '') == 'monthly' ? 'selected' : ''; ?>>Monthly</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <button type="submit" class="btn-filter">
-                        <i class="fas fa-search"></i> عرض
+                        <i class="fas fa-search"></i> View
                     </button>
                 </div>
             </div>
         </form>
     </div>
 
-    <!-- جدول البيانات -->
+    <!-- Data table -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-table"></i> بيانات الاستهلاك</h3>
+            <h3><i class="fas fa-table"></i> Consumption data</h3>
             <button onclick="window.print()" class="btn-print">
-                <i class="fas fa-print"></i> طباعة
+                <i class="fas fa-print"></i> Print
             </button>
         </div>
         <div class="card-body">
@@ -59,18 +59,18 @@
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>الدواء</th>
-                            <th>الكمية المستهلكة</th>
-                            <th>عدد الوصفات</th>
-                            <th>متوسط الاستهلاك اليومي</th>
-                            <th>الاتجاه</th>
+                            <th>Medicine</th>
+                            <th>Consumed quantity</th>
+                            <th>Prescription count</th>
+                            <th>Average daily consumption</th>
+                            <th>Trend</th>
                     </thead>
                     <tbody>
                         <?php if (empty($data)): ?>
                             <tr>
                                 <td colspan="5" class="empty-table">
                                     <i class="fas fa-chart-line"></i>
-                                    <p>لا توجد بيانات للفترة المحددة</p>
+                                    <p>No data for the selected period</p>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -94,11 +94,11 @@
                                         $trend = $item->trend ?? 'stable';
                                         if ($trend == 'up'):
                                         ?>
-                                            <span class="trend up"><i class="fas fa-arrow-up"></i> متزايد</span>
+                                            <span class="trend up"><i class="fas fa-arrow-up"></i> Increasing</span>
                                         <?php elseif ($trend == 'down'): ?>
-                                            <span class="trend down"><i class="fas fa-arrow-down"></i> متناقص</span>
+                                            <span class="trend down"><i class="fas fa-arrow-down"></i> Decreasing</span>
                                         <?php else: ?>
-                                            <span class="trend stable"><i class="fas fa-minus"></i> ثابت</span>
+                                            <span class="trend stable"><i class="fas fa-minus"></i> Stable</span>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
@@ -110,26 +110,26 @@
         </div>
     </div>
 
-    <!-- ملخص إحصائيات -->
+    <!-- Stats summary -->
     <div class="stats-summary">
         <div class="summary-card">
             <i class="fas fa-chart-simple"></i>
             <div>
-                <h4>إجمالي الاستهلاك</h4>
-                <p><?php echo array_sum(array_column($data, 'total_consumed')); ?> وحدة</p>
+                <h4>Total consumption</h4>
+                <p><?php echo array_sum(array_column($data, 'total_consumed')); ?> units</p>
             </div>
         </div>
         <div class="summary-card">
             <i class="fas fa-prescription"></i>
             <div>
-                <h4>إجمالي الوصفات</h4>
-                <p><?php echo array_sum(array_column($data, 'prescription_count')); ?> وصفة</p>
+                <h4>Total prescriptions</h4>
+                <p><?php echo array_sum(array_column($data, 'prescription_count')); ?> prescriptions</p>
             </div>
         </div>
         <div class="summary-card">
             <i class="fas fa-calendar-week"></i>
             <div>
-                <h4>المدة</h4>
+                <h4>Duration</h4>
                 <p><?php echo $start_date; ?> - <?php echo $end_date; ?></p>
             </div>
         </div>
@@ -137,7 +137,7 @@
 </div>
 
 <style>
-    /* إضافة التنسيقات المطلوبة للتقرير */
+    /* Add the required report styles */
     .report-page-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -202,7 +202,7 @@
     .data-table th {
         background: #f8f9fa;
         padding: 12px;
-        text-align: right;
+        text-align: left;
         font-weight: 600;
         border-bottom: 2px solid #dee2e6;
     }

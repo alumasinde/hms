@@ -4,28 +4,26 @@ Options +FollowSymLinks
 
 RewriteEngine On
 
-# منع الوصول المباشر للمجلدات الحساسة
-RewriteRule ^(config|core|controllers|models|storage|vendor)/ - [F,L]
+# Block direct access to sensitive directories
+RewriteRule ^(config|core|controllers|models|storage|vendor|database)/ - [F,L]
 
-RewriteBase /project/Hospital-Management-System/
-
-# إذا لم يكن الملف أو المجلد موجود فعلياً
+# If the file or directory does not actually exist
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 
-# منع وصول لملفات معينه
+# Block access to certain file types
 <FilesMatch "\.(env|ini|log|sql|json|lock)$">
 Order allow,deny
 Deny from all
 </FilesMatch>
 
-# إعادة التوجيه إلى Front Controller
+# Route to the front controller
 RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
 RewriteCond %{REQUEST_FILENAME} !-f 
 RewriteCond %{REQUEST_FILENAME} !-d
 
 
-# امان اضافي
+# Additional security headers
 <IfModule mod_headers.c>
 Header set X-XSS-Protection "1;mode=block"
 Header set X-Frame-Options "SAMEORIGIN"
@@ -34,7 +32,7 @@ Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
 
-#ضغط الملفات 
+# File compression
 <IfModule mode_deflate.c>
 AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json
 </IfModule>

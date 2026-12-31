@@ -1,5 +1,5 @@
-</main> <!-- نهاية main-content -->
-</div> <!-- نهاية wrapper -->
+</main> <!-- end main-content -->
+</div> <!-- end wrapper -->
 
 <!-- JavaScript -->
 <script src="<?php echo JS_URL; ?>main.js"></script>
@@ -7,13 +7,13 @@
 
 <?php if (Session::hasFlash('success')): ?>
     <script>
-        alert('✅ <?php echo addslashes(Session::flash('success')); ?>');
+        alert('<?php echo addslashes(Session::flash('success')); ?>');
     </script>
 <?php endif; ?>
 
 <?php if (Session::hasFlash('error')): ?>
     <script>
-        alert('❌ <?php echo addslashes(Session::flash('error')); ?>');
+        alert('<?php echo addslashes(Session::flash('error')); ?>');
     </script>
 <?php endif; ?>
 

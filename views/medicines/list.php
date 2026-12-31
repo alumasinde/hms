@@ -2,11 +2,11 @@
 <?php Middleware::requir_Any_role([ROLE_ADMIN, ROLE_PHARMACIST]); ?>
 
 <div class="medicines-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>قائمة الأدوية</h1>
-            <p class="subtitle">إدارة وعرض جميع الأدوية والمستلزمات الطبية</p>
+            <h1>Medicine list</h1>
+            <p class="subtitle">Manage and view all medicines and medical supplies</p>
         </div>
 
         <div class="header-actions">
@@ -17,14 +17,14 @@
 
             <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_PHARMACIST])): ?>
                 <a href="<?php echo BASE_URL; ?>medicine/create" class="btn-add">
-                    <i class="fas fa-plus"></i> إضافة دواء
+                    <i class="fas fa-plus"></i> Add medicine
                 </a>
             <?php endif; ?>
         </div>
     </div>
     <?php $goodStockCount = count($medicines) - count($alerts['low_stock']) - count($alerts['critical_stock']); ?>
 
-    <!-- بطاقات الإحصائيات -->
+    <!-- Stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon blue">
@@ -32,7 +32,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($medicines); ?></h3>
-                <p>إجمالي الأدوية</p>
+                <p>Total medicines</p>
             </div>
         </div>
 
@@ -42,7 +42,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $goodStockCount ?? 0; ?></h3>
-                <p>مخزون جيد</p>
+                <p>Good stock</p>
             </div>
         </div>
 
@@ -52,7 +52,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($alerts['low_stock']); ?></h3>
-                <p>منخفض المخزون</p>
+                <p>Low stock</p>
             </div>
         </div>
 
@@ -62,29 +62,29 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($alerts['critical_stock']) ?? 0; ?></h3>
-                <p>مخزون حرج</p>
+                <p>Critical stock</p>
             </div>
         </div>
     </div>
 
-    <!-- شريط البحث -->
+    <!-- Search bar -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-search"></i> البحث</h3>
+            <h3><i class="fas fa-search"></i> Search</h3>
             <div class="card-actions">
                 <div class="search-box">
                     <i class="fas fa-search"></i>
-                    <input type="text" id="searchMedicine" placeholder="ابحث باسم الدواء...">
+                    <input type="text" id="searchMedicine" placeholder="Search by medicine name...">
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- جدول الأدوية -->
+    <!-- Medicines table -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-list"></i> قائمة المخزون الحالية</h3>
-            <span class="items-count"><?php echo count($medicines); ?> صنف</span>
+            <h3><i class="fas fa-list"></i> Current stock list</h3>
+            <span class="items-count"><?php echo count($medicines); ?> items</span>
         </div>
         <div class="card-body">
             <div class="table-responsive">
@@ -92,13 +92,13 @@
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>اسم الدواء</th>
-                            <th>الوصف</th>
-                            <th>الكمية الحالية</th>
-                            <th>الحد الأدنى</th>
-                            <th>الحد الحرج</th>
-                            <th>الحالة</th>
-                            <th>الإجراءات</th>
+                            <th>Medicine name</th>
+                            <th>Description</th>
+                            <th>Current quantity</th>
+                            <th>Minimum level</th>
+                            <th>Critical level</th>
+                            <th>Status</th>
+                            <th>Actions</th>
                     </thead>
                     <tbody>
                         <?php foreach ($medicines as $index => $medicine): ?>
@@ -107,13 +107,13 @@
                             $stockStatus = '';
                             $statusClass = '';
                             if ($currentStock <= $medicine->critical_quantity):
-                                $stockStatus = 'حرج';
+                                $stockStatus = 'Critical';
                                 $statusClass = 'critical';
                             elseif ($currentStock <= $medicine->min_quantity):
-                                $stockStatus = 'منخفض';
+                                $stockStatus = 'Low';
                                 $statusClass = 'low';
                             else:
-                                $stockStatus = 'جيد';
+                                $stockStatus = 'Good';
                                 $statusClass = 'good';
                             endif;
                             ?>
@@ -136,25 +136,25 @@
                                 <td>
                                     <?php if ($currentStock <= $medicine->critical_quantity): ?>
                                         <span class="badge badge-critical">
-                                            <i class="fas fa-skull-crosswalk"></i> حرج
+                                            <i class="fas fa-skull-crosswalk"></i> Critical
                                         </span>
                                     <?php elseif ($currentStock <= $medicine->min_quantity): ?>
                                         <span class="badge badge-low">
-                                            <i class="fas fa-exclamation-triangle"></i> منخفض
+                                            <i class="fas fa-exclamation-triangle"></i> Low
                                         </span>
                                     <?php else: ?>
                                         <span class="badge badge-good">
-                                            <i class="fas fa-check-circle"></i> جيد
+                                            <i class="fas fa-check-circle"></i> Good
                                         </span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
                                     <div class="action-buttons">
                                         <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_PHARMACIST])): ?>
-                                            <button onclick="showAddStock(<?php echo $medicine->id; ?>)" class="btn-icon add-stock" title="إضافة مخزون">
+                                            <button onclick="showAddStock(<?php echo $medicine->id; ?>)" class="btn-icon add-stock" title="Add stock">
                                                 <i class="fas fa-plus-circle"></i>
                                             </button>
-                                            <a href="<?php echo BASE_URL; ?>medicine/edit/<?php echo $medicine->id; ?>" class="btn-icon edit" title="تعديل">
+                                            <a href="<?php echo BASE_URL; ?>medicine/edit/<?php echo $medicine->id; ?>" class="btn-icon edit" title="Edit">
                                                 <i class="fas fa-edit"></i>
                                             </a>
                                         <?php endif; ?>
@@ -168,16 +168,16 @@
         </div>
     </div>
 
-    <!-- معلومات إضافية -->
+    <!-- Additional information -->
     <div class="info-card">
         <div class="info-icon">
             <i class="fas fa-info-circle"></i>
         </div>
         <div class="info-content">
-            <h4>تنبيهات المخزون</h4>
-            <p>• المخزون الجيد: الكمية أعلى من الحد الأدنى<br>
-                • المخزون المنخفض: الكمية أقل من الحد الأدنى<br>
-                • المخزون الحرج: الكمية أقل من الحد الحرج - يجب إعادة التزويد فوراً</p>
+            <h4>Stock alerts</h4>
+            <p>• Healthy stock: quantity is above the minimum level<br>
+                • Low stock: quantity is below the minimum level<br>
+                • Critical stock: quantity is below the critical level, restock immediately</p>
         </div>
     </div>
 </div>
@@ -186,7 +186,7 @@
 <div id="addStockModal" class="modal">
     <div class="modal-content">
         <div class="modal-header">
-            <h3><i class="fas fa-plus-circle"></i> إضافة مخزون</h3>
+            <h3><i class="fas fa-plus-circle"></i> Add stock</h3>
             <span class="close">&times;</span>
         </div>
         <div class="modal-body">
@@ -195,23 +195,23 @@
                 <div class="form-group">
                     <label for="quantity">
                         <i class="fas fa-boxes"></i>
-                        الكمية
+                        Quantity
                     </label>
-                    <input type="number" id="quantity" name="quantity" min="1" required placeholder="أدخل الكمية">
+                    <input type="number" id="quantity" name="quantity" min="1" required placeholder="Enter quantity">
                 </div>
                 <div class="form-group">
                     <label for="expiry_date">
                         <i class="fas fa-calendar-alt"></i>
-                        تاريخ انتهاء الصلاحية
+                        Expiry date
                     </label>
                     <input type="date" id="expiry_date" name="expiry_date" required>
                 </div>
                 <div class="form-actions">
                     <button type="submit" class="btn-submit">
-                        <i class="fas fa-save"></i> إضافة
+                        <i class="fas fa-save"></i> Add
                     </button>
                     <button type="button" class="btn-cancel-modal" onclick="closeModal()">
-                        <i class="fas fa-times"></i> إلغاء
+                        <i class="fas fa-times"></i> Cancel
                     </button>
                 </div>
             </form>
@@ -220,7 +220,7 @@
 </div>
 
 <script>
-    // البحث المباشر
+    // Live search
     document.getElementById('searchMedicine').addEventListener('keyup', function() {
         let searchText = this.value.toLowerCase();
         let rows = document.querySelectorAll('#medicinesTable tbody tr');
@@ -263,7 +263,7 @@
 </script>
 
 <style>
-    /* ===== التصميم العام ===== */
+    /* ===== General styles ===== */
     .medicines-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -272,7 +272,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== رأس الصفحة ===== */
+    /* ===== Page header ===== */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -336,7 +336,7 @@
         box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
     }
 
-    /* ===== بطاقات الإحصائيات ===== */
+    /* ===== Stats cards ===== */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -406,7 +406,7 @@
         font-size: 14px;
     }
 
-    /* ===== البطاقة الرئيسية ===== */
+    /* ===== Main card ===== */
     .card {
         background: white;
         border-radius: 12px;
@@ -452,7 +452,7 @@
         padding: 25px;
     }
 
-    /* ===== صندوق البحث ===== */
+    /* ===== Search box ===== */
     .search-box {
         position: relative;
         min-width: 250px;
@@ -460,7 +460,7 @@
 
     .search-box i {
         position: absolute;
-        right: 12px;
+        left: 12px;
         top: 50%;
         transform: translateY(-50%);
         color: #6c757d;
@@ -468,7 +468,7 @@
 
     .search-box input {
         width: 100%;
-        padding: 8px 35px 8px 12px;
+        padding: 8px 12px 8px 35px;
         border: 1px solid #dee2e6;
         border-radius: 8px;
         font-size: 14px;
@@ -481,7 +481,7 @@
         box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
     }
 
-    /* ===== الجدول ===== */
+    /* ===== Table ===== */
     .table-responsive {
         overflow-x: auto;
     }
@@ -494,7 +494,7 @@
     .medicines-table th {
         background: #f8f9fa;
         padding: 15px 12px;
-        text-align: right;
+        text-align: left;
         color: #1e2b37;
         font-weight: 600;
         font-size: 14px;
@@ -553,7 +553,7 @@
         color: #dc3545;
     }
 
-    /* ===== الشارات ===== */
+    /* ===== Badges ===== */
     .badge {
         display: inline-flex;
         align-items: center;
@@ -579,7 +579,7 @@
         color: #dc3545;
     }
 
-    /* ===== أزرار الإجراءات ===== */
+    /* ===== Action buttons ===== */
     .action-buttons {
         display: flex;
         gap: 8px;
@@ -615,7 +615,7 @@
         color: #1e2b37;
     }
 
-    /* ===== المودال ===== */
+    /* ===== Modal ===== */
     .modal {
         display: none;
         position: fixed;
@@ -755,7 +755,7 @@
         background: #e9ecef;
     }
 
-    /* ===== بطاقة معلومات ===== */
+    /* ===== Info card ===== */
     .info-card {
         background: linear-gradient(135deg, #e3f2fd 0%, #bbdef5 100%);
         border-radius: 12px;
@@ -794,7 +794,7 @@
         line-height: 1.6;
     }
 
-    /* ===== تصميم متجاوب ===== */
+    /* ===== Responsive design ===== */
     @media (max-width: 768px) {
         .medicines-container {
             padding: 15px;

@@ -1,10 +1,10 @@
 <!-- views/prescriptions/create.php -->
 <div class="prescription-create-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>إنشاء وصفة جديدة</h1>
-            <p class="subtitle">إضافة وصفة طبية جديدة للمريض</p>
+            <h1>Create new prescription</h1>
+            <p class="subtitle">Add a new prescription for the patient</p>
         </div>
 
         <div class="header-actions">
@@ -20,20 +20,20 @@
             }
             ?>
             <a href="<?php echo $backUrl; ?>" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات سريعة -->
+    <!-- Quick stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon blue">
                 <i class="fas fa-prescription"></i>
             </div>
             <div class="stat-details">
-                <h3>وصفة جديدة</h3>
-                <p>رقم الوصفة سيتم إنشاؤه تلقائياً</p>
+                <h3>New prescription</h3>
+                <p>The prescription number is generated automatically</p>
             </div>
         </div>
 
@@ -42,8 +42,8 @@
                 <i class="fas fa-user-md"></i>
             </div>
             <div class="stat-details">
-                <h3><?php echo htmlspecialchars($_SESSION['user_name'] ?? 'الطبيب'); ?></h3>
-                <p>الطبيب المعالج</p>
+                <h3><?php echo htmlspecialchars($_SESSION['user_name'] ?? 'Doctor'); ?></h3>
+                <p>Attending doctor</p>
             </div>
         </div>
 
@@ -53,7 +53,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo date('Y-m-d'); ?></h3>
-                <p>تاريخ الوصفة</p>
+                <p>Prescription date</p>
             </div>
         </div>
 
@@ -63,16 +63,16 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($medicines); ?></h3>
-                <p>الأدوية المتاحة</p>
+                <p>Available medicines</p>
             </div>
         </div>
     </div>
 
-    <!-- نموذج إنشاء الوصفة -->
+    <!-- Create prescription form -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-file-prescription"></i> بيانات الوصفة</h3>
-            <span class="required-badge">* الحقول الإلزامية</span>
+            <h3><i class="fas fa-file-prescription"></i> Prescription data</h3>
+            <span class="required-badge">* Required fields</span>
         </div>
         <div class="card-body">
             <?php if (Session::hasFlash('error')): ?>
@@ -85,15 +85,15 @@
             <form method="POST" action="<?php echo BASE_URL; ?>prescription/store" id="prescriptionForm" class="prescription-form">
                 <?php echo CSRF::field(); ?>
 
-                <!-- اختيار المريض -->
+                <!-- Select patient -->
                 <div class="form-group">
                     <label for="patient_id">
                         <i class="fas fa-user"></i>
-                        المريض
+                        Patient
                         <span class="required">*</span>
                     </label>
                     <select id="patient_id" name="patient_id" class="patient-select" required>
-                        <option value="">-- اختر مريض --</option>
+                        <option value="">-- Select patient --</option>
                         <?php foreach ($patients as $patient): ?>
                             <option value="<?php echo $patient->id; ?>"
                                 <?php echo (isset($_GET['patient_id']) && $_GET['patient_id'] == $patient->id) ? 'selected' : ''; ?>>
@@ -106,42 +106,42 @@
                     </select>
                 </div>
 
-                <!-- قسم الأدوية -->
+                <!-- Medicines section -->
                 <div class="medicines-section">
-                    <h4><i class="fas fa-pills"></i> الأدوية الموصوفة</h4>
+                    <h4><i class="fas fa-pills"></i> Prescribed medicines</h4>
                     <div id="medicines-container">
                         <div class="medicine-item">
                             <div class="medicine-row">
                                 <div class="medicine-field">
-                                    <label>الدواء</label>
+                                    <label>Medicine</label>
                                     <select name="items[0][medicine_id]" class="medicine-select" required>
-                                        <option value="">-- اختر دواء --</option>
+                                        <option value="">-- Select medicine --</option>
                                         <?php foreach ($medicines as $medicine): ?>
                                             <option value="<?php echo $medicine->id; ?>"
                                                 data-stock="<?php echo $medicine->current_stock ?? 0; ?>"
                                                 data-name="<?php echo htmlspecialchars($medicine->name); ?>">
                                                 <?php echo htmlspecialchars($medicine->name); ?>
-                                                (المتوفر: <?php echo $medicine->current_stock ?? 0; ?>)
+                                                (Available: <?php echo $medicine->current_stock ?? 0; ?>)
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="medicine-field">
-                                    <label>الجرعة</label>
-                                    <input type="text" name="items[0][dosage]" placeholder="مثال: 500mg" class="dosage-input">
+                                    <label>Dosage</label>
+                                    <input type="text" name="items[0][dosage]" placeholder="e.g., 500mg" class="dosage-input">
                                 </div>
                                 <div class="medicine-field">
-                                    <label>الكمية</label>
+                                    <label>Quantity</label>
                                     <input type="number" name="items[0][quantity]" value="1" min="1" class="quantity-input">
                                 </div>
                                 <div class="medicine-field">
-                                    <label>تعليمات</label>
-                                    <input type="text" name="items[0][instructions]" placeholder="مثال: بعد الأكل">
+                                    <label>Instructions</label>
+                                    <input type="text" name="items[0][instructions]" placeholder="e.g., after meals">
                                 </div>
                                 <div class="medicine-field action-field">
                                     <label>&nbsp;</label>
                                     <button type="button" class="btn-remove remove-medicine">
-                                        <i class="fas fa-trash-alt"></i> حذف
+                                        <i class="fas fa-trash-alt"></i> Delete
                                     </button>
                                 </div>
                             </div>
@@ -149,33 +149,33 @@
                     </div>
 
                     <button type="button" id="addMedicine" class="btn-add-medicine">
-                        <i class="fas fa-plus"></i> إضافة دواء
+                        <i class="fas fa-plus"></i> Add medicine
                     </button>
                 </div>
 
-                <!-- أزرار الإجراءات -->
+                <!-- Action buttons -->
                 <div class="form-actions">
                     <button type="submit" class="btn-submit">
-                        <i class="fas fa-save"></i> حفظ الوصفة
+                        <i class="fas fa-save"></i> Save prescription
                     </button>
                     <a href="<?php echo $backUrl; ?>" class="btn-cancel">
-                        <i class="fas fa-times"></i> إلغاء
+                        <i class="fas fa-times"></i> Cancel
                     </a>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- معلومات إضافية -->
+    <!-- Additional information -->
     <div class="info-card">
         <div class="info-icon">
             <i class="fas fa-info-circle"></i>
         </div>
         <div class="info-content">
-            <h4>ملاحظات مهمة</h4>
-            <p>• تأكد من توفر الأدوية الموصوفة في المخزون<br>
-                • يمكن إضافة أكثر من دواء في الوصفة الواحدة<br>
-                • الوصفة ستكون قيد الانتظار حتى يتم صرفها من الصيدلية</p>
+            <h4>Important notes</h4>
+            <p>• Make sure the prescribed medicines are in stock<br>
+                • You can add more than one medicine to a single prescription<br>
+                • The prescription stays pending until dispensed by the pharmacy</p>
         </div>
     </div>
 </div>
@@ -190,32 +190,32 @@
         newItem.innerHTML = `
             <div class="medicine-row">
                 <div class="medicine-field">
-                    <label>الدواء</label>
+                    <label>Medicine</label>
                     <select name="items[${itemIndex}][medicine_id]" class="medicine-select" required>
-                        <option value="">-- اختر دواء --</option>
+                        <option value="">-- Select medicine --</option>
                         <?php foreach ($medicines as $medicine): ?>
                         <option value="<?php echo $medicine->id; ?>" data-stock="<?php echo $medicine->current_stock ?? 0; ?>">
-                            <?php echo htmlspecialchars($medicine->name); ?> (المتوفر: <?php echo $medicine->current_stock ?? 0; ?>)
+                            <?php echo htmlspecialchars($medicine->name); ?> (Available: <?php echo $medicine->current_stock ?? 0; ?>)
                         </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="medicine-field">
-                    <label>الجرعة</label>
-                    <input type="text" name="items[${itemIndex}][dosage]" placeholder="مثال: 500mg">
+                    <label>Dosage</label>
+                    <input type="text" name="items[${itemIndex}][dosage]" placeholder="e.g., 500mg">
                 </div>
                 <div class="medicine-field">
-                    <label>الكمية</label>
+                    <label>Quantity</label>
                     <input type="number" name="items[${itemIndex}][quantity]" value="1" min="1" class="quantity-input">
                 </div>
                 <div class="medicine-field">
-                    <label>تعليمات</label>
-                    <input type="text" name="items[${itemIndex}][instructions]" placeholder="مثال: بعد الأكل">
+                    <label>Instructions</label>
+                    <input type="text" name="items[${itemIndex}][instructions]" placeholder="e.g., after meals">
                 </div>
                 <div class="medicine-field action-field">
                     <label>&nbsp;</label>
                     <button type="button" class="btn-remove remove-medicine">
-                        <i class="fas fa-trash-alt"></i> حذف
+                        <i class="fas fa-trash-alt"></i> Delete
                     </button>
                 </div>
             </div>
@@ -231,7 +231,7 @@
         }
     });
 
-    // التحقق من توفر الدواء عند تغيير الكمية
+    // Check medicine availability when quantity changes
     document.addEventListener('change', function(e) {
         if (e.target.classList.contains('quantity-input')) {
             const row = e.target.closest('.medicine-row');
@@ -241,14 +241,14 @@
             const quantity = parseInt(e.target.value || 0);
 
             if (quantity > availableStock && availableStock > 0) {
-                alert(`تنبيه: الكمية المطلوبة (${quantity}) أكبر من المتوفر (${availableStock})`);
+                alert(`Alert: requested quantity (${quantity}) is greater than available (${availableStock})`);
             }
         }
     });
 </script>
 
 <style>
-    /* ===== التصميم العام ===== */
+    /* ===== General styles ===== */
     .prescription-create-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -257,7 +257,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== رأس الصفحة ===== */
+    /* ===== Page header ===== */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -319,7 +319,7 @@
         transform: translateY(-2px);
     }
 
-    /* ===== بطاقات الإحصائيات ===== */
+    /* ===== Stats cards ===== */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -389,7 +389,7 @@
         font-size: 14px;
     }
 
-    /* ===== البطاقة الرئيسية ===== */
+    /* ===== Main card ===== */
     .card {
         background: white;
         border-radius: 12px;
@@ -436,7 +436,7 @@
         padding: 25px;
     }
 
-    /* ===== النموذج ===== */
+    /* ===== Form ===== */
     .prescription-form {
         max-width: 1000px;
         margin: 0 auto;
@@ -480,7 +480,7 @@
         box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
     }
 
-    /* ===== قسم الأدوية ===== */
+    /* ===== Medicines section ===== */
     .medicines-section {
         margin-top: 30px;
         margin-bottom: 30px;
@@ -511,7 +511,7 @@
         background: #f8f9fa;
         border-radius: 10px;
         padding: 15px;
-        border-right: 3px solid #0066cc;
+        border-left: 3px solid #0066cc;
     }
 
     .medicine-row {
@@ -598,7 +598,7 @@
         transform: translateY(-2px);
     }
 
-    /* ===== أزرار الإجراءات ===== */
+    /* ===== Action buttons ===== */
     .form-actions {
         display: flex;
         gap: 15px;
@@ -648,7 +648,7 @@
         color: #1e2b37;
     }
 
-    /* ===== التنبيهات ===== */
+    /* ===== Alerts ===== */
     .alert {
         padding: 15px 20px;
         border-radius: 8px;
@@ -660,7 +660,7 @@
 
     .alert-error {
         background: #fee9ed;
-        border-right: 4px solid #dc3545;
+        border-left: 4px solid #dc3545;
         color: #b71c3a;
     }
 
@@ -668,7 +668,7 @@
         font-size: 20px;
     }
 
-    /* ===== بطاقة معلومات ===== */
+    /* ===== Info card ===== */
     .info-card {
         background: linear-gradient(135deg, #e3f2fd 0%, #bbdef5 100%);
         border-radius: 12px;
@@ -707,7 +707,7 @@
         line-height: 1.6;
     }
 
-    /* ===== تصميم متجاوب ===== */
+    /* ===== Responsive design ===== */
     @media (max-width: 992px) {
         .medicine-row {
             grid-template-columns: 1fr 1fr;

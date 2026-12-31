@@ -17,7 +17,7 @@ class Router
     private function parseUrl()
     {
         if (isset($_GET['url'])) {
-            // تنظيف الـ URL ومنع الهجمات
+            // Sanitize the URL to prevent attacks
             return explode('/', filter_var(rtrim($_GET['url'], '/'), FILTER_SANITIZE_URL));
         }
         return ['Dashboard'];
@@ -30,52 +30,45 @@ class Router
             $this->url = $this->parseUrl();
         }
 
-        // تحديد الـ Controller
+        // Resolve the controller
         if (!empty($this->url) && isset($this->url[0])) {
             $controllerName = ucfirst(strtolower($this->url[0])) . 'Controller';
             $controllerFile = CONTROLLERS_PATH . $controllerName . '.php';
 
             if (file_exists($controllerFile)) {
                 $this->controller = $controllerName;
-                error_log($controllerName . "  sid");
                 unset($this->url[0]);
             }
         }
 
-        // تضمين ملف الـ Controller
-        // $controllerFile = CONTROLLERS_PATH . $this->controller . '.php';
+        // Include the controller file
         $controllerFile = CONTROLLERS_PATH . $controllerName . '.php';
-        error_log($controllerFile . "  file");
         if (!file_exists($controllerFile)) {
-            error_log($controllerFile . "  exit");
             $this->notFound();
         }
-        error_log($controllerFile . "  fff");
 
         
         require_once $controllerFile;
 
 
 
-        // إنشاء كائن الـ Controller
+        // Instantiate the controller
         if (!class_exists($this->controller)) {
-            error_log($controllerFile . "  not found");
             $this->notFound();
         }
         $this->controller = new $this->controller();
 
 
-        // تحديد الـ Method
+        // Resolve the method
         if (!empty($this->url) && isset($this->url[1])) {
             $methodName = $this->url[1];
             if (method_exists($this->controller, $methodName)) {
                 $this->method = $methodName;
-                error_log($this->method);
                 unset($this->url[1]);
             }
         }
 
-        // تحديد الـ Parameters
+        // Resolve the parameters
         $this->params = !empty($this->url) ? array_values($this->url) : [];
         
 
@@ -86,7 +79,7 @@ class Router
             if (isset($middleware[$this->method])) {
                 $requiredRoles = $middleware[$this->method];
                 if (!is_array($requiredRoles)) {
-                    die('خطاء');
+                    die('Error');
                 }
                 if (!empty($requiredRoles) ) {
                     Middleware::requir_Any_role($requiredRoles);
@@ -97,7 +90,6 @@ class Router
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Middleware::requireCsrfToken();
         }
-        // error_log("hhhh");
         call_user_func_array([$this->controller, $this->method], $this->params);
     }
 
@@ -107,7 +99,7 @@ class Router
         if (file_exists(VIEWS_PATH . 'errors/404.php')) {
             require VIEWS_PATH . 'errors/404.php';
         } else {
-            echo "<h1>404 - الصفحة غير موجودة</h1>";
+            echo "<h1>404 - Page Not Found</h1>";
         }
         exit;
     }

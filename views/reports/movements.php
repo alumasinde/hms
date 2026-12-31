@@ -1,10 +1,10 @@
 <!-- views/reports/movements.php -->
 <div class="report-page-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1><i class="fas fa-exchange-alt"></i> تقرير حركة المخزون</h1>
-            <p class="subtitle">عرض سجل حركات الإضافة والصرف مع تفاصيل المستخدمين والتواريخ</p>
+            <h1><i class="fas fa-exchange-alt"></i> Stock movement report</h1>
+            <p class="subtitle">Show the add/dispense movement log with user and date details</p>
         </div>
 
         <div class="header-actions">
@@ -13,41 +13,41 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
             <a href="<?php echo BASE_URL; ?>report" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- فلتر الفترة -->
+    <!-- Period filter -->
     <div class="filter-card">
         <form method="GET" class="filter-form">
             <div class="form-row">
                 <div class="form-group">
-                    <label><i class="fas fa-calendar-alt"></i> من تاريخ</label>
+                    <label><i class="fas fa-calendar-alt"></i> From date</label>
                     <input type="date" name="start_date" value="<?php echo $start_date ?? date('Y-m-d', strtotime('-30 days')); ?>">
                 </div>
                 <div class="form-group">
-                    <label><i class="fas fa-calendar-alt"></i> إلى تاريخ</label>
+                    <label><i class="fas fa-calendar-alt"></i> To date</label>
                     <input type="date" name="end_date" value="<?php echo $end_date ?? date('Y-m-d'); ?>">
                 </div>
                 <div class="form-group">
-                    <label><i class="fas fa-filter"></i> نوع الحركة</label>
+                    <label><i class="fas fa-filter"></i> Movement type</label>
                     <select name="type">
-                        <option value="all" <?php echo ($type ?? 'all') == 'all' ? 'selected' : ''; ?>>الكل</option>
-                        <option value="add" <?php echo ($type ?? '') == 'add' ? 'selected' : ''; ?>>إضافة</option>
-                        <option value="remove" <?php echo ($type ?? '') == 'remove' ? 'selected' : ''; ?>>صرف</option>
+                        <option value="all" <?php echo ($type ?? 'all') == 'all' ? 'selected' : ''; ?>>All</option>
+                        <option value="add" <?php echo ($type ?? '') == 'add' ? 'selected' : ''; ?>>Added</option>
+                        <option value="remove" <?php echo ($type ?? '') == 'remove' ? 'selected' : ''; ?>>Dispensed</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <button type="submit" class="btn-filter">
-                        <i class="fas fa-search"></i> عرض
+                        <i class="fas fa-search"></i> View
                     </button>
                 </div>
             </div>
         </form>
     </div>
 
-    <!-- بطاقات إحصائيات -->
+    <!-- Stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon green">
@@ -55,7 +55,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $totalAdded ?? 0; ?></h3>
-                <p>إجمالي الإضافات</p>
+                <p>Total additions</p>
             </div>
         </div>
         <div class="stat-card">
@@ -64,7 +64,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $totalRemoved ?? 0; ?></h3>
-                <p>إجمالي الصرف</p>
+                <p>Total dispensed</p>
             </div>
         </div>
         <div class="stat-card">
@@ -73,7 +73,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $totalTransactions ?? 0; ?></h3>
-                <p>إجمالي الحركات</p>
+                <p>Total movements</p>
             </div>
         </div>
         <div class="stat-card">
@@ -82,18 +82,18 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $activeUsers ?? 0; ?></h3>
-                <p>مستخدمين نشطين</p>
+                <p>Active users</p>
             </div>
         </div>
     </div>
 
-    <!-- جدول الحركات -->
+    <!-- Movements table -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-history"></i> سجل الحركات</h3>
+            <h3><i class="fas fa-history"></i> Movements log</h3>
             <div class="search-box">
                 <i class="fas fa-search"></i>
-                <input type="text" id="searchMovement" placeholder="بحث عن دواء أو مستخدم...">
+                <input type="text" id="searchMovement" placeholder="Search medicine or user...">
             </div>
         </div>
         <div class="card-body">
@@ -101,19 +101,19 @@
                 <table class="movements-table">
                     <thead>
                         <tr>
-                            <th>التاريخ والوقت</th>
-                            <th>الدواء</th>
-                            <th>نوع الحركة</th>
-                            <th>الكمية</th>
-                            <th>المستخدم</th>
-                            <th>المرجع</th>
+                            <th>Date and time</th>
+                            <th>Medicine</th>
+                            <th>Movement type</th>
+                            <th>Quantity</th>
+                            <th>User</th>
+                            <th>Reference</th>
                     </thead>
                     <tbody>
                         <?php if (empty($movements)): ?>
                             <tr>
                                 <td colspan="6" class="empty-table">
                                     <i class="fas fa-exchange-alt"></i>
-                                    <p>لا توجد حركات للفترة المحددة</p>
+                                    <p>No movements for the selected period</p>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -136,11 +136,11 @@
                                     <td>
                                         <?php if ($move->type == 'add'): ?>
                                             <span class="movement-badge add">
-                                                <i class="fas fa-plus-circle"></i> إضافة
+                                                <i class="fas fa-plus-circle"></i> Added
                                             </span>
                                         <?php else: ?>
                                             <span class="movement-badge remove">
-                                                <i class="fas fa-minus-circle"></i> صرف
+                                                <i class="fas fa-minus-circle"></i> Dispensed
                                             </span>
                                         <?php endif; ?>
                                     </td>
@@ -158,7 +158,7 @@
                                     <td>
                                         <?php if ($move->reference_type == 'prescription'): ?>
                                             <a href="<?php echo BASE_URL; ?>prescription/views/<?php echo $move->reference_id; ?>" class="reference-link">
-                                                <i class="fas fa-prescription"></i> وصفة #<?php echo $move->reference_id; ?>
+                                                <i class="fas fa-prescription"></i> Prescription #<?php echo $move->reference_id; ?>
                                             </a>
                                         <?php else: ?>
                                             <span class="reference-text">-</span>
@@ -199,7 +199,7 @@
     .movements-table th {
         background: #f8f9fa;
         padding: 12px;
-        text-align: right;
+        text-align: left;
         font-weight: 600;
         border-bottom: 2px solid #dee2e6;
     }
@@ -281,10 +281,10 @@
     }
 
     .movement-row.add {
-        border-right: 3px solid #2e7d32;
+        border-left: 3px solid #2e7d32;
     }
 
     .movement-row.remove {
-        border-right: 3px solid #dc3545;
+        border-left: 3px solid #dc3545;
     }
 </style>

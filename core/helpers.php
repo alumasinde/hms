@@ -4,7 +4,7 @@
 function time_elapsed_string($datetime, $full = false)
 {
     if (empty($datetime)) {
-        return 'الآن';
+        return 'now';
     }
 
     try {
@@ -13,38 +13,38 @@ function time_elapsed_string($datetime, $full = false)
         $diff = $now->diff($ago);
 
         if (!$diff) {
-            return 'الآن';
+            return 'now';
         }
 
         $units = [
-            'y' => 'سنة',
-            'm' => 'شهر',
-            'd' => 'يوم',
-            'h' => 'ساعة',
-            'i' => 'دقيقة',
-            's' => 'ثانية',
+            'y' => 'year',
+            'm' => 'month',
+            'd' => 'day',
+            'h' => 'hour',
+            'i' => 'minute',
+            's' => 'second',
         ];
 
         $parts = [];
 
         foreach ($units as $key => $label) {
             if (isset($diff->$key) && $diff->$key > 0) {
-                $parts[] = $diff->$key . ' ' . $label . ($diff->$key > 1 ? '' : '');
+                $parts[] = $diff->$key . ' ' . $label . ($diff->$key > 1 ? 's' : '');
             }
         }
 
         if (empty($parts)) {
-            return 'الآن';
+            return 'now';
         }
 
         if (!$full) {
-            return 'منذ ' . $parts[0];
+            return $parts[0] . ' ago';
         }
 
-        return 'منذ ' . implode('، ', $parts);
+        return implode(', ', $parts) . ' ago';
     } catch (Exception $e) {
         error_log("Error in time_elapsed_string: " . $e->getMessage());
-        return 'الآن';
+        return 'now';
     }
 }
 
@@ -73,10 +73,10 @@ function has_flash($key)
 
 
 
-// دالة مخصصة للأرقام العشوائية
+// Pseudo-random number helper
 function safe_random($min, $max)
 {
-    // استخدام الطابع الزمني لتوليد رقم شبه عشوائي
+    // Use the timestamp to generate a pseudo-random number
     $range = $max - $min;
     $rand = (int)(microtime(true) * 1000) % ($range + 1);
     return $min + $rand;
@@ -104,7 +104,7 @@ function validateId($id, $redirectUrl = null)
 {
     if (!is_numeric($id) || $id <= 0) {
         if ($redirectUrl) {
-            Session::flash('error', 'معرف غير صالح');
+            Session::flash('error', 'Invalid ID');
             header('Location: ' . BASE_URL . $redirectUrl);
             exit;
         }

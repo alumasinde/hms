@@ -1,5 +1,5 @@
 function dispensePrescription(id) {
-    if (!confirm('هل أنت متأكد من صرف هذه الوصفة؟')) {
+    if (!confirm('Are you sure you want to dispense this prescription?')) {
         return;
     }
     
@@ -15,21 +15,21 @@ function dispensePrescription(id) {
     .then(data => {
         hideLoading();
         if (data.success) {
-            showNotification('تم صرف الوصفة بنجاح', 'success');
+            showNotification('Prescription dispensed successfully', 'success');
             document.getElementById(`prescription-${id}`)?.remove();
         } else {
-            showNotification('خطأ: ' + data.error, 'error');
+            showNotification('Error: ' + data.error, 'error');
         }
     })
     .catch(error => {
         hideLoading();
-        showNotification('حدث خطأ في الاتصال', 'error');
+        showNotification('A connection error occurred', 'error');
     });
 }
 
-// تحديث قائمة الانتظار تلقائياً (اختياري)
+// Auto-refresh the waiting queue (optional)
 setInterval(() => {
     if (window.location.pathname.includes('pharmacy/queue')) {
         location.reload();
     }
-}, 60000); // كل دقيقة
+}, 60000); // every minute

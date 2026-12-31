@@ -6,7 +6,7 @@ class Medicine extends Model
     protected $table = 'medicines';
 
     /**
-     * جلب جميع الأدوية مع الكمية الحالية
+     * Fetch all medicines with current stock
      */
     public function getAllWithStock()
     {
@@ -30,7 +30,7 @@ GROUP BY m.id
     }
 
     /**
-     * حساب الكمية الحالية لدواء
+     * Calculate current stock for a medicine
      */
     public function getCurrentStock($medicineId)
     {
@@ -46,7 +46,7 @@ GROUP BY m.id
     }
 
     /**
-     * منخفضة المخزون
+     * Low stock
      */
     public function getLowStock()
     {
@@ -64,7 +64,7 @@ GROUP BY m.id
     }
 
     /**
-     * الأدوية في المخزون الحرج
+     * Medicines at critical stock
      */
     public function getCriticalStock()
     {
@@ -82,7 +82,7 @@ GROUP BY m.id
     }
 
     /**
-     * الأدوية قريبة الانتهاء
+     * Medicines nearing expiry
      */
     public function getNearExpiry($days = 30)
     {
@@ -100,7 +100,7 @@ GROUP BY m.id
     }
 
     /**
-     * إضافة مخزون (استلام)
+     * Add stock (receive)
      */
     public function addStock($medicineId, $quantity, $expiryDate, $userId)
     {
@@ -120,7 +120,7 @@ GROUP BY m.id
     }
 
     /**
-     * خصم مخزون (صرف)
+     * Deduct stock (dispense)
      */
     public function deductStock($medicineId, $quantity, $referenceId, $referenceType, $userId)
     {
@@ -140,7 +140,7 @@ GROUP BY m.id
     }
 
     /**
-     * البحث عن الأدوية
+     * Search medicines
      */
     public function search($keyword)
     {

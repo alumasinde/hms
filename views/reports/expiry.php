@@ -1,10 +1,10 @@
 <!-- views/reports/expiry.php -->
 <div class="report-page-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1><i class="fas fa-hourglass-end"></i> تقرير الأدوية منتهية الصلاحية</h1>
-            <p class="subtitle">عرض الأدوية التي انتهت صلاحيتها أو قاربت على الانتهاء</p>
+            <h1><i class="fas fa-hourglass-end"></i> Expired medicines report</h1>
+            <p class="subtitle">Show expired and near-expiry medicines</p>
         </div>
 
         <div class="header-actions">
@@ -13,12 +13,12 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
             <a href="<?php echo BASE_URL; ?>report" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات -->
+    <!-- Stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon orange">
@@ -26,8 +26,8 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo count($near_expiry); ?></h3>
-                <p>أدوية قريبة الانتهاء</p>
-                <small>خلال 30 يوماً</small>
+                <p>Near-expiry medicines</p>
+                <small>within 30 days</small>
             </div>
         </div>
         <div class="stat-card">
@@ -36,37 +36,37 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $expiredCount ?? 0; ?></h3>
-                <p>أدوية منتهية</p>
+                <p>Expired medicines</p>
             </div>
         </div>
     </div>
 
-    <!-- قائمة الأدوية -->
+    <!-- Medicine list -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-list"></i> الأدوية قريبة الانتهاء</h3>
+            <h3><i class="fas fa-list"></i> Near-expiry medicines</h3>
             <div class="search-box">
                 <i class="fas fa-search"></i>
-                <input type="text" id="searchExpiry" placeholder="بحث عن دواء...">
+                <input type="text" id="searchExpiry" placeholder="Search medicines...">
             </div>
         </div>
         <div class="card-body">
             <?php if (empty($near_expiry)): ?>
                 <div class="empty-alert-success">
                     <i class="fas fa-check-circle"></i>
-                    <p>لا توجد أدوية قريبة الانتهاء</p>
+                    <p>No near-expiry medicines</p>
                 </div>
             <?php else: ?>
                 <div class="table-responsive">
                     <table class="expiry-table">
                         <thead>
                             <tr>
-                                <th>الدواء</th>
-                                <th>الكمية</th>
-                                <th>تاريخ الانتهاء</th>
-                                <th>الأيام المتبقية</th>
-                                <th>الحالة</th>
-                                <th>الإجراء</th>
+                                <th>Medicine</th>
+                                <th>Quantity</th>
+                                <th>Expiry date</th>
+                                <th>Days remaining</th>
+                                <th>Status</th>
+                                <th>Action</th>
                         </thead>
                         <tbody>
                             <?php foreach ($near_expiry as $item): ?>
@@ -76,20 +76,20 @@
 
                                 if ($daysLeft <= 0):
                                     $status = 'expired';
-                                    $statusText = 'منتهية';
-                                    $action = 'إتلاف';
+                                    $statusText = 'Expired';
+                                    $action = 'Dispose';
                                 elseif ($daysLeft <= 7):
                                     $status = 'critical';
-                                    $statusText = 'حرجة';
-                                    $action = 'استخدام عاجل';
+                                    $statusText = 'Critical';
+                                    $action = 'Urgent use';
                                 elseif ($daysLeft <= 15):
                                     $status = 'warning';
-                                    $statusText = 'تنبيه';
-                                    $action = 'مراجعة';
+                                    $statusText = 'Alert';
+                                    $action = 'Review';
                                 else:
                                     $status = 'normal';
-                                    $statusText = 'طبيعي';
-                                    $action = 'متابعة';
+                                    $statusText = 'Normal';
+                                    $action = 'Follow-up';
                                 endif;
                                 ?>
                                 <tr class="expiry-row <?php echo $status; ?>">
@@ -108,7 +108,7 @@
                                     </td>
                                     <td>
                                         <span class="days-badge <?php echo $status; ?>">
-                                            <?php echo $daysLeft; ?> يوم
+                                            <?php echo $daysLeft; ?> days
                                         </span>
                                     </td>
                                     <td>
@@ -156,7 +156,7 @@
     .expiry-table th {
         background: #f8f9fa;
         padding: 12px;
-        text-align: right;
+        text-align: left;
         font-weight: 600;
         border-bottom: 2px solid #dee2e6;
     }

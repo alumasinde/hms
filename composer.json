@@ -1,0 +1,27 @@
+{
+    "name": "hims/hospital-system",
+    "description": "HIMS - locally hosted Hospital Information Management System (per-hospital installation)",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.0",
+        "ext-pdo": "*"
+    },
+    "config": {
+        "process-timeout": 0
+    },
+    "scripts": {
+        "serve": "php -S localhost:8000 server.php",
+        "migrate": "php database/migrate.php up",
+        "migrate:fresh": "php database/migrate.php fresh",
+        "migrate:rollback": "php database/migrate.php down",
+        "migrate:status": "php database/migrate.php status"
+    },
+    "scripts-descriptions": {
+        "serve": "Run the app on PHP's built-in server at http://localhost:8000",
+        "migrate": "Run all pending database migrations",
+        "migrate:fresh": "Drop and recreate the database, then run all migrations",
+        "migrate:rollback": "Roll back the last migration batch",
+        "migrate:status": "Show which migrations have run"
+    }
+}

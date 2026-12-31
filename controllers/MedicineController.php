@@ -59,9 +59,9 @@ class MedicineController extends Controller
         ];
 
         if ($this->medicineModel->create($data)) {
-            Session::flash('success', 'تم إضافة الدواء بنجاح');
+            Session::flash('success', 'Medicine added successfully');
         } else {
-            Session::flash('error', 'حدث خطأ أثناء الإضافة');
+            Session::flash('error', 'An error occurred while adding');
         }
 
         $this->redirect('medicine/list');
@@ -71,7 +71,7 @@ class MedicineController extends Controller
     {
 
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
 
@@ -86,7 +86,7 @@ class MedicineController extends Controller
         $medicine = $this->medicineModel->find($id);
 
         if (!$medicine) {
-            Session::flash('error', 'الدواء غير موجود');
+            Session::flash('error', 'Medicine not found');
             $this->redirect('medicine/list');
             return;
         }
@@ -96,14 +96,14 @@ class MedicineController extends Controller
         $expiryDate = $_POST['expiry_date'] ?? null;
 
         if ($quantity <= 0) {
-            Session::flash('error', 'الكمية يجب أن تكون أكبر من صفر');
+            Session::flash('error', 'Quantity must be greater than zero');
             $this->redirect('medicine/list');
         }
 
         if ($this->medicineModel->addStock($id, $quantity, $expiryDate, Auth::id())) {
-            Session::flash('success', 'تم إضافة المخزون بنجاح');
+            Session::flash('success', 'Stock added successfully');
         } else {
-            Session::flash('error', 'حدث خطأ أثناء إضافة المخزون');
+            Session::flash('error', 'An error occurred while adding stock');
         }
 
         $this->redirect('medicine/list');
@@ -124,7 +124,7 @@ class MedicineController extends Controller
     {
 
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
 
@@ -134,7 +134,7 @@ class MedicineController extends Controller
         $medicine = $this->medicineModel->find($id);
 
         if (!$medicine) {
-            Session::flash('error', 'الدواء غير موجود');
+            Session::flash('error', 'Medicine not found');
             $this->redirect('medicine/list');
             return;
         }
@@ -152,7 +152,7 @@ class MedicineController extends Controller
     {
 
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
 
@@ -166,7 +166,7 @@ class MedicineController extends Controller
         $medicine = $this->medicineModel->find($id);
 
         if (!$medicine) {
-            Session::flash('error', 'الدواء غير موجود');
+            Session::flash('error', 'Medicine not found');
             $this->redirect('medicine/list');
             return;
         }
@@ -179,9 +179,9 @@ class MedicineController extends Controller
         ];
 
         if ($this->medicineModel->update($id, $data)) {
-            Session::flash('success', 'تم تحديث الدواء');
+            Session::flash('success', 'Medicine updated');
         } else {
-            Session::flash('error', 'حدث خطأ أثناء التحديث');
+            Session::flash('error', 'An error occurred while updating');
         }
 
         $this->redirect('medicine/list');

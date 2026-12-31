@@ -11,7 +11,7 @@ class PatientController extends Controller
     }
 
     /**
-     * جلب جميع المرضى من قاعدة البيانات
+     * Fetch all patients from the database
      */
     public function all()
     {
@@ -19,29 +19,29 @@ class PatientController extends Controller
     }
 
     /**
-     * جلب إحصائيات حقيقية عن المرضى
+     * Fetch real patient statistics
      */
     private function getPatientStats()
     {
         $pdo = Database::getInstance();
 
-        // إجمالي عدد المرضى
+        // Total patients
         $total = $pdo->query("SELECT COUNT(*) as count FROM patients")->fetch()->count;
 
-        // عدد الذكور
+        // Male patients
         $males = $pdo->query("SELECT COUNT(*) as count FROM patients WHERE gender = 'male'")->fetch()->count;
 
-        // عدد الإناث
+        // Female patients
         $females = $pdo->query("SELECT COUNT(*) as count FROM patients WHERE gender = 'female'")->fetch()->count;
 
-        // عدد المرضى الجدد اليوم
+        // New patients registered today
         $today = $pdo->query("
             SELECT COUNT(*) as count 
             FROM patients 
             WHERE DATE(created_at) = CURDATE()
         ")->fetch()->count;
 
-        // عدد المرضى الأطفال (أقل من 18 سنة)
+        // Children (under 18 years)
         $children = $pdo->query("
             SELECT COUNT(*) as count 
             FROM patients 
@@ -49,7 +49,7 @@ class PatientController extends Controller
             AND TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) < 18
         ")->fetch()->count;
 
-        // عدد كبار السن (أكثر من 60 سنة)
+        // Elderly (over 60 years)
         $elderly = $pdo->query("
             SELECT COUNT(*) as count 
             FROM patients 
@@ -57,7 +57,7 @@ class PatientController extends Controller
             AND TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) > 60
         ")->fetch()->count;
 
-        // عدد المرضى المكررين (الذين لديهم أكثر من زيارة)
+        // Returning patients (more than one visit)
         $repeatStmt = $pdo->query("
             SELECT patient_id, COUNT(*) as visit_count
             FROM visits
@@ -78,7 +78,7 @@ class PatientController extends Controller
     }
 
     /**
-     * جلب توزيع الأعمار
+     * Fetch the age distribution
      */
     private function getAgeDistribution()
     {
@@ -87,12 +87,12 @@ class PatientController extends Controller
         $stmt = $pdo->query("
             SELECT 
                 CASE 
-                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) BETWEEN 0 AND 17 THEN 'طفل'
-                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) BETWEEN 18 AND 30 THEN 'شاب'
-                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) BETWEEN 31 AND 50 THEN 'بالغ'
-                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) BETWEEN 51 AND 70 THEN 'كهل'
-                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) > 70 THEN 'مسن'
-                    ELSE 'غير محدد'
+                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) BETWEEN 0 AND 17 THEN 'Child'
+                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) BETWEEN 18 AND 30 THEN 'Young adult'
+                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) BETWEEN 31 AND 50 THEN 'Adult'
+                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) BETWEEN 51 AND 70 THEN 'Middle-aged'
+                    WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) > 70 THEN 'Elderly'
+                    ELSE 'Unknown'
                 END as age_group,
                 COUNT(*) as count
             FROM patients
@@ -110,25 +110,35 @@ class PatientController extends Controller
 
     public function middleware()
     {
+        $clinical = [ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE];
         return [
-            'list' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY],
+            'list' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY, ROLE_NURSE],
             'create' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY],
             'store' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY],
-            'view' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY],   // ✅ تغيير من views إلى view
+            'views' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY, ROLE_NURSE, ROLE_CASHIER],
             'edit' => [ROLE_ADMIN, ROLE_DOCTOR],
-            'update' => [ROLE_ADMIN, ROLE_DOCTOR]
+            'update' => [ROLE_ADMIN, ROLE_DOCTOR],
+            'addKin' => $clinical,
+            'deleteKin' => $clinical,
+            'addAllergy' => $clinical,
+            'deleteAllergy' => $clinical,
+            'addCondition' => $clinical,
+            'deleteCondition' => $clinical,
+            'uploadDocument' => $clinical,
+            'document' => $clinical,
+            'deleteDocument' => $clinical
         ];
     }
 
     /**
-     * عرض قائمة المرضى
+     * Show the patient list
      */
     public function list()
     {
-        // جلب قائمة المرضى
+        // Fetch the patient list
         $patients = $this->all();
 
-        // جلب الإحصائيات الحقيقية
+        // Fetch real statistics
         $stats = $this->getPatientStats();
         $ageDistribution = $this->getAgeDistribution();
 
@@ -140,7 +150,7 @@ class PatientController extends Controller
     }
 
     /**
-     * عرض صفحة إضافة مريض
+     * Show the add-patient page
      */
     public function create()
     {
@@ -148,7 +158,7 @@ class PatientController extends Controller
     }
 
     /**
-     * حفظ مريض جديد
+     * Save a new patient
      */
     public function store()
     {
@@ -157,17 +167,17 @@ class PatientController extends Controller
         }
 
         if (!CSRF::validate($_POST['csrf_token'] ?? '')) {
-            Session::flash('error', 'رمز الأمان غير صالح');
+            Session::flash('error', 'Invalid security token');
             $this->redirect('patient/create');
             return;
         }
 
-        // التحقق من البيانات
+        // Validate the input
         $validation = new Validation($_POST);
         $validation->required('name')->required('phone');
 
         if (!$validation->passes()) {
-            Session::flash('error', $validation->errors()[0][0] ?? 'تحقق من المدخلات');
+            Session::flash('error', $validation->errors()[0][0] ?? 'Please check your input');
             $this->redirect('patient/create');
         }
 
@@ -180,41 +190,48 @@ class PatientController extends Controller
             'created_by' => Auth::id(),
             'created_at' => date('Y-m-d H:i:s'),
             'blood_type' => $_POST['blood_type'] ?? null,
-            'address' => $_POST['address'] ?? null
+            'address' => $_POST['address'] ?? null,
+            'county' => $_POST['county'] ?? null,
+            'sub_county' => $_POST['sub_county'] ?? null
         ];
 
 
         if (empty($data['name'])) {
-            Session::flash('error', 'الاسم مطلوب');
+            Session::flash('error', 'Name is required');
             $this->redirect('patient/create');
             return;
         }
 
         if (empty($data['phone'])) {
-            Session::flash('error', 'رقم الهاتف مطلوب');
+            Session::flash('error', 'Phone number is required');
             $this->redirect('patient/create');
             return;
         }
 
 
 
-        if ($this->patientModel->create($data)) {
-            Session::flash('success', 'تم إضافة المريض بنجاح');
+        $newId = $this->patientModel->create($data);
+        if ($newId) {
+            // Assign the facility patient number
+            $this->patientModel->update($newId, [
+                'patient_no' => 'PT-' . str_pad($newId, 6, '0', STR_PAD_LEFT)
+            ]);
+            Session::flash('success', 'Patient added successfully');
         } else {
-            Session::flash('error', 'حدث خطأ أثناء الإضافة');
+            Session::flash('error', 'An error occurred while adding the patient');
         }
 
         $this->redirect('patient/list');
     }
 
     /**
-     * عرض صفحة مريض - ✅ تم التصحيح (كانت views والآن view)
+     * Show a single patient's page
      */
 
-    public function views($id)  // ✅ تغيير اسم الدالة من views إلى view
+    public function views($id)
     {
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
         
@@ -223,13 +240,13 @@ class PatientController extends Controller
         $patient = $this->patientModel->getWithVisits($id);
 
         if (!$patient) {
-            Session::flash('error', 'المريض غير موجود');
+            Session::flash('error', 'Patient not found');
             $this->redirect('patient/list');
             return;
         }
         
 
-        // جلب الزيارات بشكل إضافي إذا لم تكن موجودة في getWithVisits
+        // Fetch visits separately if not included by getWithVisits
         if (!isset($patient->visits)) {
             try {
                 $pdo = Database::getInstance();
@@ -248,7 +265,7 @@ class PatientController extends Controller
             }
         }
 
-        // جلب الوصفات السابقة للمريض
+        // Fetch the patient's previous prescriptions
         try {
             $prescriptionModel = new Prescription();
             $patient->prescriptions = $prescriptionModel->getByPatient($id, 5);
@@ -257,17 +274,224 @@ class PatientController extends Controller
             $patient->prescriptions = [];
         }
 
+        // Extended patient record
+        $patient->kin = $this->patientModel->getNextOfKin($id);
+        $patient->allergies = $this->patientModel->getAllergies($id);
+        $patient->conditions = $this->patientModel->getConditions($id);
+        $patient->documents = $this->patientModel->getDocuments($id);
+        $patient->insurance = (new PatientInsurance())->getByPatient($id);
+
         $this->view('patients.view', ['patient' => $patient]);
     }
 
     /**
-     * عرض صفحة تعديل مريض
+     * Add a next-of-kin contact
+     */
+    public function addKin($patientId)
+    {
+        $patientId = validateId($patientId, 'patient/list');
+        $name = trim($_POST['name'] ?? '');
+        $phone = trim($_POST['phone'] ?? '');
+        $relationship = trim($_POST['relationship'] ?? '');
+
+        if ($name === '' || $phone === '' || $relationship === '') {
+            Session::flash('error', 'Name, relationship and phone are required');
+            $this->redirect('patient/views/' . $patientId);
+            return;
+        }
+
+        $this->patientModel->addNextOfKin([
+            'patient_id' => $patientId,
+            'name' => $name,
+            'relationship' => $relationship,
+            'phone' => $phone,
+            'is_primary' => isset($_POST['is_primary']) ? 1 : 0
+        ]);
+
+        Session::flash('success', 'Next of kin added');
+        $this->redirect('patient/views/' . $patientId);
+    }
+
+    public function deleteKin($patientId, $id)
+    {
+        $patientId = validateId($patientId, 'patient/list');
+        $this->patientModel->deleteNextOfKin(validateId($id, 'patient/list'), $patientId);
+        Session::flash('success', 'Contact removed');
+        $this->redirect('patient/views/' . $patientId);
+    }
+
+    /**
+     * Record an allergy
+     */
+    public function addAllergy($patientId)
+    {
+        $patientId = validateId($patientId, 'patient/list');
+        $allergen = trim($_POST['allergen'] ?? '');
+        $severity = in_array($_POST['severity'] ?? '', ['mild', 'moderate', 'severe'])
+            ? $_POST['severity'] : 'moderate';
+
+        if ($allergen === '') {
+            Session::flash('error', 'Allergen is required');
+            $this->redirect('patient/views/' . $patientId);
+            return;
+        }
+
+        $this->patientModel->addAllergy([
+            'patient_id' => $patientId,
+            'allergen' => $allergen,
+            'reaction' => trim($_POST['reaction'] ?? '') ?: null,
+            'severity' => $severity,
+            'noted_by' => Auth::id()
+        ]);
+
+        Session::flash('success', 'Allergy recorded');
+        $this->redirect('patient/views/' . $patientId);
+    }
+
+    public function deleteAllergy($patientId, $id)
+    {
+        $patientId = validateId($patientId, 'patient/list');
+        $this->patientModel->deleteAllergy(validateId($id, 'patient/list'), $patientId);
+        Session::flash('success', 'Allergy removed');
+        $this->redirect('patient/views/' . $patientId);
+    }
+
+    /**
+     * Record a chronic condition
+     */
+    public function addCondition($patientId)
+    {
+        $patientId = validateId($patientId, 'patient/list');
+        $name = trim($_POST['condition_name'] ?? '');
+
+        if ($name === '') {
+            Session::flash('error', 'Condition name is required');
+            $this->redirect('patient/views/' . $patientId);
+            return;
+        }
+
+        $this->patientModel->addCondition([
+            'patient_id' => $patientId,
+            'condition_name' => $name,
+            'status' => ($_POST['status'] ?? '') === 'resolved' ? 'resolved' : 'active',
+            'diagnosed_at' => ($_POST['diagnosed_at'] ?? '') ?: null,
+            'notes' => trim($_POST['notes'] ?? '') ?: null
+        ]);
+
+        Session::flash('success', 'Condition recorded');
+        $this->redirect('patient/views/' . $patientId);
+    }
+
+    public function deleteCondition($patientId, $id)
+    {
+        $patientId = validateId($patientId, 'patient/list');
+        $this->patientModel->deleteCondition(validateId($id, 'patient/list'), $patientId);
+        Session::flash('success', 'Condition removed');
+        $this->redirect('patient/views/' . $patientId);
+    }
+
+    /**
+     * Upload a patient document (national ID, referral letter, insurance card)
+     */
+    public function uploadDocument($patientId)
+    {
+        $patientId = validateId($patientId, 'patient/list');
+
+        if (empty($_FILES['document']) || $_FILES['document']['error'] !== UPLOAD_ERR_OK) {
+            Session::flash('error', 'Please choose a file to upload');
+            $this->redirect('patient/views/' . $patientId);
+            return;
+        }
+
+        $file = $_FILES['document'];
+        $allowed = ['national-id', 'referral-letter', 'insurance-card', 'consent', 'lab-form', 'other'];
+        $docType = in_array($_POST['doc_type'] ?? '', $allowed) ? $_POST['doc_type'] : 'other';
+        $title = trim($_POST['title'] ?? '') ?: basename($file['name']);
+
+        if ($file['size'] > 5 * 1024 * 1024) {
+            Session::flash('error', 'File exceeds the 5MB limit');
+            $this->redirect('patient/views/' . $patientId);
+            return;
+        }
+
+        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'])) {
+            Session::flash('error', 'Only PDF, JPG and PNG files are allowed');
+            $this->redirect('patient/views/' . $patientId);
+            return;
+        }
+
+        $dir = STORAGE_PATH . 'documents' . DS . $patientId;
+        if (!is_dir($dir)) mkdir($dir, 0755, true);
+
+        $filename = uniqid('doc_') . '.' . $ext;
+        $path = $dir . DS . $filename;
+
+        if (!move_uploaded_file($file['tmp_name'], $path)) {
+            Session::flash('error', 'Upload failed');
+            $this->redirect('patient/views/' . $patientId);
+            return;
+        }
+
+        $this->patientModel->addDocument([
+            'patient_id' => $patientId,
+            'doc_type' => $docType,
+            'title' => $title,
+            'file_path' => 'documents/' . $patientId . '/' . $filename,
+            'notes' => trim($_POST['notes'] ?? '') ?: null,
+            'uploaded_by' => Auth::id()
+        ]);
+
+        Session::flash('success', 'Document uploaded');
+        $this->redirect('patient/views/' . $patientId);
+    }
+
+    /**
+     * Serve a stored document to authorized staff only
+     */
+    public function document($id)
+    {
+        $doc = $this->patientModel->getDocument(validateId($id, 'patient/list'));
+        $path = $doc ? STORAGE_PATH . str_replace('/', DS, $doc->file_path) : null;
+
+        if (!$doc || !$path || !is_file($path)) {
+            Session::flash('error', 'Document not found');
+            $this->redirect('patient/list');
+            return;
+        }
+
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'][$ext] ?? 'application/octet-stream';
+
+        header('Content-Type: ' . $mime);
+        header('Content-Disposition: inline; filename="' . basename($doc->title) . '.' . $ext . '"');
+        readfile($path);
+        exit;
+    }
+
+    public function deleteDocument($patientId, $id)
+    {
+        $patientId = validateId($patientId, 'patient/list');
+        $doc = $this->patientModel->getDocument(validateId($id, 'patient/list'));
+
+        if ($doc && (int)$doc->patient_id === $patientId) {
+            $path = STORAGE_PATH . str_replace('/', DS, $doc->file_path);
+            if (is_file($path)) unlink($path);
+            $this->patientModel->deleteDocument($doc->id, $patientId);
+            Session::flash('success', 'Document removed');
+        }
+
+        $this->redirect('patient/views/' . $patientId);
+    }
+
+    /**
+     * Show the edit-patient page
      */
     public function edit($id)
     {
 
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
 
@@ -275,20 +499,20 @@ class PatientController extends Controller
 
         $patient = $this->patientModel->find($id);
         if (!$patient) {
-            Session::flash('error', 'المريض غير موجود');
+            Session::flash('error', 'Patient not found');
             $this->redirect('patient/list');
         }
         $this->view('patients.edit', ['patient' => $patient]);
     }
 
     /**
-     * تحديث بيانات مريض
+     * Update a patient
      */
     public function update($id)
     {
 
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
 
@@ -299,7 +523,7 @@ class PatientController extends Controller
         }
 
         if (!CSRF::validate($_POST['csrf_token'] ?? '')) {
-            Session::flash('error', 'رمز الأمان غير صالح');
+            Session::flash('error', 'Invalid security token');
             $this->redirect('patient/edit/' . $id);
             return;
         }
@@ -313,28 +537,29 @@ class PatientController extends Controller
             'phone' => $_POST['phone'],
             'gender' => $_POST['gender'] ?? null,
             'blood_type' => $_POST['blood_type'] ?? null,
-            'address' => $_POST['address'] ?? null
+            'address' => $_POST['address'] ?? null,
+            'county' => $_POST['county'] ?? null,
+            'sub_county' => $_POST['sub_county'] ?? null
         ];
 
         if (empty($data['name'])) {
-            Session::flash('error', 'الاسم مطلوب');
+            Session::flash('error', 'Name is required');
             $this->redirect('patient/edit/' . $id);
             return;
         }
 
         if (empty($data['phone'])) {
-            Session::flash('error', 'رقم الهاتف مطلوب');
+            Session::flash('error', 'Phone number is required');
             $this->redirect('patient/edit/' . $id);
             return;
         }
 
         if ($this->patientModel->update($id, $data)) {
-            Session::flash('success', 'تم تحديث بيانات المريض');
+            Session::flash('success', 'Patient details updated');
         } else {
-            Session::flash('error', 'حدث خطأ أثناء التحديث');
+            Session::flash('error', 'An error occurred while updating');
         }
 
-        // ✅ تصحيح الرابط من patient/views إلى patient/view
         $this->redirect('patient/views/' . $id);
     }
 }

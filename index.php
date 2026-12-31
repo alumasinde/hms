@@ -1,38 +1,40 @@
-
 <?php
 
-// ========== إعدادات الأمان الأساسية ==========
+// ========== Basic security settings ==========
 define('DS', DIRECTORY_SEPARATOR);
 define('ROOT_PATH', __DIR__ . DS);
 
-
+// Load environment variables from .env first
+require_once ROOT_PATH . 'core' . DS . 'env.php';
+Env::load(ROOT_PATH . '.env');
 
 
 require_once ROOT_PATH . 'config' . DS . 'constants.php';
 require_once ROOT_PATH . 'config' . DS . 'database.php';
 require_once ROOT_PATH . 'config' . DS . 'app.php';
-// أضف هذا السطر بعد تحميل الإعدادات
+// Load helpers after the configuration files
 require_once ROOT_PATH . 'core' . DS . 'helpers.php';
 
 
 
-// إعدادات عرض الأخطاء (يُفضل إيقافها في الإنتاج)
+// Error display settings (should be disabled in production)
 error_reporting(E_ALL);
-ini_set('display_errors', 1); // اجعلها 0 في الإنتاج
+ini_set('display_errors', APP_DEBUG ? '1' : '0');
 ini_set('log_errors', 1);
 ini_set('error_log', ROOT_PATH . 'storage' . DS . 'logs' . DS . 'error.log');
 
-// ضبط المنطقة الزمنية
-date_default_timezone_set('Asia/Riyadh');
+// Timezone
+date_default_timezone_set(Env::get('APP_TIMEZONE', 'Africa/Nairobi'));
 
-// إعدادات الجلسة الآمنة
+// Secure session settings
+session_name(Env::get('SESSION_NAME', 'HIMSSESSID'));
 ini_set('session.cookie_httponly', 1);
 ini_set('session.use_only_cookies', 1);
-ini_set('session.cookie_secure', 0); // اجعلها 1 إذا كنت تستخدم HTTPS
+ini_set('session.cookie_secure', Env::bool('SESSION_SECURE_COOKIE', false) ? '1' : '0');
 ini_set('session.cookie_samesite', 'Strict');
-ini_set('session.gc_maxlifetime', 7200); // ساعتان
+ini_set('session.gc_maxlifetime', SESSION_LIFETIME);
 
-// بدء الجلسة
+// Start the session
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }

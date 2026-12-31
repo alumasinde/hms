@@ -30,7 +30,7 @@ class PharmacyController extends Controller
             'pendingPrescriptions' => $this->prescriptionModel->getPendingCount()
         ];
 
-        // ✅ تصحيح المسار: يجب أن يكون 'pharmacy.queue' وليس 'pharmacys.queue'
+        // Note: the view directory is named 'pharmacys'
         $this->view('pharmacys.queue', $data);
     }
 
@@ -39,7 +39,7 @@ class PharmacyController extends Controller
       
 
         if (!is_numeric($id) || $id <= 0) {
-            session::flash('error', 'معرف غير صالح');
+            session::flash('error', 'Invalid ID');
             $this->redirect('patient/list');
         }
 
@@ -49,42 +49,41 @@ class PharmacyController extends Controller
         $medicine = $this->medicineModel->find($id);
 
         if (!$medicine) {
-            Session::flash('error', 'الدواء غير موجود');
+            Session::flash('error', 'Medicine not found');
             $this->redirect('medicine/list');
             return;
         }
 
         $headers = function_exists('getallheaders') ? getallheaders() : [];
         $csrfToken = $headers['X-CSRF-TOKEN'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-        error_log(" disp -in ");
         if (!CSRF::validate($csrfToken)) {
-            $this->json(['error' => 'رمز الأمان غير صالح'], 403);
+            $this->json(['error' => 'Invalid security token'], 403);
             return;
         }
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->json(['error' => 'طريقة طلب غير صحيحة'], 405);
+            $this->json(['error' => 'Invalid request method'], 405);
             return;
         }
 
 
         $prescription = $this->prescriptionModel->find($id);
         if (!$prescription) {
-            $this->json(['error' => 'الوصفة غير موجودة'], 404);
+            $this->json(['error' => 'Prescription not found'], 404);
             return;
         }
 
 
         if ($prescription->status !== STATUS_PENDING) {
-            $this->json(['error' => 'الوصفة تم صرفها مسبقاً'], 400);
+            $this->json(['error' => 'Prescription has already been dispensed'], 400);
             return;
         }
 
-        // ✅ التحقق من توفر الكميات
+        // Verify stock availability
         $items = $this->prescriptionModel->getItems($id);
 
         if (empty($items)) {
-            $this->json(['error' => 'الوصفة لا تحتوي على أدوية'], 400);
+            $this->json(['error' => 'Prescription contains no medicines'], 400);
             return;
         }
 
@@ -94,8 +93,8 @@ class PharmacyController extends Controller
             $currentStock = $this->medicineModel->getCurrentStock($item->medicine_id);
             if ($currentStock < $item->quantity) {
                 $medicine = $this->medicineModel->find($item->medicine_id);
-                $medicineName = $medicine ? $medicine->name : 'غير معروف';
-                $errors[] = "الدواء {$medicineName} غير متوفر بالكمية المطلوبة (المطلوب: {$item->quantity}, المتوفر: $currentStock)";
+                $medicineName = $medicine ? $medicine->name : 'Unknown';
+                $errors[] = "{$medicineName} is not available in the required quantity (required: {$item->quantity}, available: $currentStock)";
             }
         }
     
@@ -105,12 +104,12 @@ class PharmacyController extends Controller
             return;
         }
 
-        // ✅ بدء المعاملة (Transaction)
+        // Start a transaction
         $pdo = Database::getInstance();
         try {
             $pdo->beginTransaction();
 
-            // ✅ خصم المخزون لكل دواء
+            // Deduct stock for each medicine
             foreach ($items as $item) {
                 $deducted = $this->medicineModel->deductStock(
                     $item->medicine_id,
@@ -121,12 +120,12 @@ class PharmacyController extends Controller
                 );
 
                 if (!$deducted) {
-                    throw new Exception("فشل خصم المخزون للدواء ID: {$item->medicine_id}");
+                    throw new Exception("Failed to deduct stock for medicine ID: {$item->medicine_id}");
                 }
             }
             
 
-            // ✅ تحديث حالة الوصفة
+            // Update the prescription status
             $updated = $this->prescriptionModel->update($id, [
                 'status' => STATUS_DISPENSED,
                 'dispensed_by' => Auth::id(),
@@ -134,20 +133,20 @@ class PharmacyController extends Controller
             ]);
 
             if (!$updated) {
-                throw new Exception("فشل تحديث حالة الوصفة");
+                throw new Exception("Failed to update prescription status");
             }
 
             $pdo->commit();
 
-            // ✅ إرجاع استجابة نجاح
+            // Return a success response
             $this->json([
                 'success' => true,
-                'message' => 'تم صرف الوصفة بنجاح'
+                'message' => 'Prescription dispensed successfully'
             ]);
         } catch (Exception $e) {
             $pdo->rollBack();
             error_log("Error dispensing prescription: " . $e->getMessage());
-            $this->json(['error' => 'حدث خطأ أثناء الصرف: ' . $e->getMessage()], 500);
+            $this->json(['error' => 'An error occurred while dispensing: ' . $e->getMessage()], 500);
         }
     }
 }

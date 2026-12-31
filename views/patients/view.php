@@ -1,10 +1,10 @@
 <!-- views/patient/view.php -->
 <div class="patient-view-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>بيانات المريض</h1>
-            <p class="subtitle">عرض تفاصيل المريض <?php echo htmlspecialchars($patient->name); ?></p>
+            <h1>Patient details</h1>
+            <p class="subtitle">View patient details <?php echo htmlspecialchars($patient->name); ?></p>
         </div>
 
         <div class="header-actions">
@@ -15,30 +15,30 @@
 
             <div class="action-buttons-group">
                 <a href="<?php echo BASE_URL; ?>patient/list" class="btn-back">
-                    <i class="fas fa-arrow-right"></i> عودة
+                    <i class="fas fa-arrow-right"></i> Back
                 </a>
 
                 <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
                     <a href="<?php echo BASE_URL; ?>patient/edit/<?php echo $patient->id; ?>" class="btn-edit">
-                        <i class="fas fa-edit"></i> تعديل
+                        <i class="fas fa-edit"></i> Edit
                     </a>
                 <?php endif; ?>
 
                 <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
                     <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $patient->id; ?>" class="btn-prescription">
-                        <i class="fas fa-prescription"></i> إنشاء وصفة
+                        <i class="fas fa-prescription"></i> Create prescription
                     </a>
                 <?php endif; ?>
                 <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
                     <a href="<?php echo BASE_URL; ?>visit/create?patient_id=<?php echo $patient->id; ?>" class="btn-visit">
-                        <i class="fas fa-notes-medical"></i> تسجيل زيارة
+                        <i class="fas fa-notes-medical"></i> Record visit
                     </a>
                 <?php endif; ?>
             </div>
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات المريض -->
+    <!-- Patient stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon blue">
@@ -46,7 +46,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $patient->visits_count ?? 0; ?></h3>
-                <p>عدد الزيارات</p>
+                <p>Visit count</p>
             </div>
         </div>
 
@@ -56,7 +56,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $patient->last_visit ? time_elapsed_string($patient->last_visit) : '-'; ?></h3>
-                <p>آخر زيارة</p>
+                <p>Last visit</p>
             </div>
         </div>
 
@@ -66,7 +66,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo date('Y-m-d', strtotime($patient->created_at)); ?></h3>
-                <p>تاريخ التسجيل</p>
+                <p>Registration date</p>
             </div>
         </div>
 
@@ -75,42 +75,51 @@
                 <i class="fas fa-<?php echo $patient->gender == 'male' ? 'mars' : 'venus'; ?>"></i>
             </div>
             <div class="stat-details">
-                <h3><?php echo $patient->gender == 'male' ? 'ذكر' : ($patient->gender == 'female' ? 'أنثى' : '-'); ?></h3>
-                <p>الجنس</p>
+                <h3><?php echo $patient->gender == 'male' ? 'Male' : ($patient->gender == 'female' ? 'Female' : '-'); ?></h3>
+                <p>Gender</p>
             </div>
         </div>
     </div>
 
-    <!-- بطاقة معلومات المريض -->
+    <!-- Patient info card -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-user-circle"></i> المعلومات الشخصية</h3>
+            <h3><i class="fas fa-user-circle"></i> Personal information</h3>
         </div>
         <div class="card-body">
             <div class="info-grid">
-                <!-- الاسم -->
+                <!-- Name -->
                 <div class="info-item">
                     <div class="info-label">
                         <i class="fas fa-user"></i>
-                        <span>الاسم الكامل</span>
+                        <span>Full name</span>
                     </div>
                     <div class="info-value"><?php echo htmlspecialchars($patient->name); ?></div>
                 </div>
 
-                <!-- رقم الهوية -->
+                <!-- Patient number -->
+                <div class="info-item">
+                    <div class="info-label">
+                        <i class="fas fa-hashtag"></i>
+                        <span>Patient no.</span>
+                    </div>
+                    <div class="info-value"><?php echo htmlspecialchars($patient->patient_no ?? '-'); ?></div>
+                </div>
+
+                <!-- ID number -->
                 <div class="info-item">
                     <div class="info-label">
                         <i class="fas fa-id-card"></i>
-                        <span>رقم الهوية</span>
+                        <span>ID number</span>
                     </div>
                     <div class="info-value"><?php echo htmlspecialchars($patient->national_id ?? '-'); ?></div>
                 </div>
 
-                <!-- تاريخ الميلاد -->
+                <!-- Date of birth -->
                 <div class="info-item">
                     <div class="info-label">
                         <i class="fas fa-birthday-cake"></i>
-                        <span>تاريخ الميلاد</span>
+                        <span>Date of birth</span>
                     </div>
                     <div class="info-value">
                         <?php
@@ -118,7 +127,7 @@
                             $birthDate = new DateTime($patient->birth_date);
                             $today = new DateTime();
                             $age = $birthDate->diff($today)->y;
-                            echo date('Y-m-d', strtotime($patient->birth_date)) . " (العمر: $age سنة)";
+                            echo date('Y-m-d', strtotime($patient->birth_date)) . " (Age: $age years)";
                         } else {
                             echo '-';
                         }
@@ -129,7 +138,7 @@
                 <div class="info-item">
                     <div class="info-label">
                         <i class="fas fa-birthday-cake"></i>
-                        <span> فصيلة الدم </span>
+                        <span> Blood type </span>
                     </div>
                     <div class="info-value">
                         <?php
@@ -148,11 +157,11 @@
                     </div>
                 </div>
 
-                <!-- الهاتف -->
+                <!-- Phone -->
                 <div class="info-item">
                     <div class="info-label">
                         <i class="fas fa-phone"></i>
-                        <span>رقم الهاتف</span>
+                        <span>Phone number</span>
                     </div>
                     <div class="info-value">
                         <?php if ($patient->phone): ?>
@@ -165,12 +174,12 @@
                     </div>
                 </div>
 
-                <!-- البريد الإلكتروني (إذا كان موجوداً) -->
+                <!-- Email (if available) -->
                 <?php if (isset($patient->email)): ?>
                     <div class="info-item">
                         <div class="info-label">
                             <i class="fas fa-envelope"></i>
-                            <span>البريد الإلكتروني</span>
+                            <span>Email</span>
                         </div>
                         <div class="info-value">
                             <a href="mailto:<?php echo $patient->email; ?>"><?php echo $patient->email; ?></a>
@@ -178,26 +187,230 @@
                     </div>
                 <?php endif; ?>
 
-                <!-- العنوان (إذا كان موجوداً) -->
+                <!-- Address (if available) -->
                 <?php if (isset($patient->address)): ?>
                     <div class="info-item full-width">
                         <div class="info-label">
                             <i class="fas fa-map-marker-alt"></i>
-                            <span>العنوان</span>
+                            <span>Address</span>
                         </div>
-                        <div class="info-value"><?php echo $patient->address; ?></div>
+                        <div class="info-value">
+                            <?php echo htmlspecialchars($patient->address); ?>
+                            <?php if (!empty($patient->sub_county) || !empty($patient->county)): ?>
+                                <br><small style="color:#6c757d;">
+                                    <?php echo htmlspecialchars(trim(($patient->sub_county ? $patient->sub_county . ', ' : '') . ($patient->county ?? ''))); ?>
+                                </small>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 <?php endif; ?>
             </div>
         </div>
     </div>
-    <!-- سجل الزيارات السابقة -->
+
+    <!-- Extended record: kin, allergies, conditions, insurance, documents -->
+    <div class="ext-grid">
+
+        <!-- Next of kin -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-users"></i> Next of kin</h3>
+            </div>
+            <div class="card-body">
+                <?php if (empty($patient->kin)): ?>
+                    <p class="ext-empty">No emergency contacts recorded</p>
+                <?php else: ?>
+                    <ul class="ext-list">
+                        <?php foreach ($patient->kin as $kin): ?>
+                            <li>
+                                <div>
+                                    <strong><?php echo htmlspecialchars($kin->name); ?></strong>
+                                    <?php echo $kin->is_primary ? '<span class="mini-badge">primary</span>' : ''; ?><br>
+                                    <small><?php echo htmlspecialchars($kin->relationship); ?> · <?php echo htmlspecialchars($kin->phone); ?></small>
+                                </div>
+                                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                                    <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteKin/<?php echo $patient->id; ?>/<?php echo $kin->id; ?>" onsubmit="return confirm('Remove contact?')">
+                                        <?php echo csrf_field(); ?>
+                                        <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+
+                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                    <form method="POST" action="<?php echo BASE_URL; ?>patient/addKin/<?php echo $patient->id; ?>" class="ext-form">
+                        <?php echo csrf_field(); ?>
+                        <input type="text" name="name" placeholder="Name" required>
+                        <input type="text" name="relationship" placeholder="Relationship" required>
+                        <input type="text" name="phone" placeholder="Phone" required>
+                        <label class="chk"><input type="checkbox" name="is_primary" value="1"> Primary</label>
+                        <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Allergies & conditions -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Allergies &amp; conditions</h3>
+            </div>
+            <div class="card-body">
+                <?php if (!empty($patient->allergies)): ?>
+                    <ul class="ext-list">
+                        <?php foreach ($patient->allergies as $a): ?>
+                            <li>
+                                <div>
+                                    <span class="sev sev-<?php echo $a->severity; ?>"><?php echo ucfirst($a->severity); ?></span>
+                                    <strong><?php echo htmlspecialchars($a->allergen); ?></strong>
+                                    <?php if ($a->reaction): ?><br><small><?php echo htmlspecialchars($a->reaction); ?></small><?php endif; ?>
+                                </div>
+                                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                                    <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteAllergy/<?php echo $patient->id; ?>/<?php echo $a->id; ?>" onsubmit="return confirm('Remove allergy?')">
+                                        <?php echo csrf_field(); ?>
+                                        <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+
+                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                    <form method="POST" action="<?php echo BASE_URL; ?>patient/addAllergy/<?php echo $patient->id; ?>" class="ext-form">
+                        <?php echo csrf_field(); ?>
+                        <input type="text" name="allergen" placeholder="Allergen" required>
+                        <input type="text" name="reaction" placeholder="Reaction">
+                        <select name="severity">
+                            <option value="mild">Mild</option>
+                            <option value="moderate" selected>Moderate</option>
+                            <option value="severe">Severe</option>
+                        </select>
+                        <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
+                    </form>
+                <?php endif; ?>
+
+                <hr class="ext-divider">
+
+                <?php if (!empty($patient->conditions)): ?>
+                    <ul class="ext-list">
+                        <?php foreach ($patient->conditions as $c): ?>
+                            <li>
+                                <div>
+                                    <strong><?php echo htmlspecialchars($c->condition_name); ?></strong>
+                                    <small class="muted"> · <?php echo ucfirst($c->status); ?><?php echo $c->diagnosed_at ? ' · since ' . $c->diagnosed_at : ''; ?></small>
+                                </div>
+                                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                                    <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteCondition/<?php echo $patient->id; ?>/<?php echo $c->id; ?>" onsubmit="return confirm('Remove condition?')">
+                                        <?php echo csrf_field(); ?>
+                                        <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+
+                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                    <form method="POST" action="<?php echo BASE_URL; ?>patient/addCondition/<?php echo $patient->id; ?>" class="ext-form">
+                        <?php echo csrf_field(); ?>
+                        <input type="text" name="condition_name" placeholder="Chronic condition" required>
+                        <input type="date" name="diagnosed_at">
+                        <select name="status"><option value="active">Active</option><option value="resolved">Resolved</option></select>
+                        <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Insurance -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-id-card"></i> Insurance</h3>
+                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_CASHIER, ROLE_SECRETARY])): ?>
+                    <a href="<?php echo BASE_URL; ?>insurance/assign?patient_id=<?php echo $patient->id; ?>" class="btn-add-small"><i class="fas fa-plus"></i> Assign</a>
+                <?php endif; ?>
+            </div>
+            <div class="card-body">
+                <?php if (empty($patient->insurance)): ?>
+                    <p class="ext-empty">Cash / self-pay patient</p>
+                <?php else: ?>
+                    <ul class="ext-list">
+                        <?php foreach ($patient->insurance as $pi): ?>
+                            <li>
+                                <div>
+                                    <strong><?php echo htmlspecialchars($pi->insurer_name); ?></strong>
+                                    <?php echo $pi->is_active ? '<span class="mini-badge on">active</span>' : '<span class="mini-badge off">inactive</span>'; ?><br>
+                                    <small>
+                                        <?php echo strtoupper($pi->payer_type); ?> · <?php echo htmlspecialchars($pi->member_no); ?>
+                                        <?php echo $pi->policy_name ? ' · ' . htmlspecialchars($pi->policy_name) : ''; ?>
+                                        <?php echo $pi->valid_to ? ' · until ' . $pi->valid_to : ''; ?>
+                                    </small>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Documents -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-folder-open"></i> Documents</h3>
+            </div>
+            <div class="card-body">
+                <?php if (empty($patient->documents)): ?>
+                    <p class="ext-empty">No documents uploaded</p>
+                <?php else: ?>
+                    <ul class="ext-list">
+                        <?php foreach ($patient->documents as $doc): ?>
+                            <li>
+                                <div>
+                                    <a href="<?php echo BASE_URL; ?>patient/document/<?php echo $doc->id; ?>" target="_blank">
+                                        <i class="fas fa-file"></i> <?php echo htmlspecialchars($doc->title); ?>
+                                    </a><br>
+                                    <small><?php echo str_replace('-', ' ', ucfirst($doc->doc_type)); ?> · <?php echo date('d M Y', strtotime($doc->created_at)); ?></small>
+                                </div>
+                                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                                    <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteDocument/<?php echo $patient->id; ?>/<?php echo $doc->id; ?>" onsubmit="return confirm('Delete document?')">
+                                        <?php echo csrf_field(); ?>
+                                        <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+
+                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                    <form method="POST" action="<?php echo BASE_URL; ?>patient/uploadDocument/<?php echo $patient->id; ?>" enctype="multipart/form-data" class="ext-form">
+                        <?php echo csrf_field(); ?>
+                        <input type="text" name="title" placeholder="Title">
+                        <select name="doc_type">
+                            <option value="national-id">National ID</option>
+                            <option value="referral-letter">Referral letter</option>
+                            <option value="insurance-card">Insurance card</option>
+                            <option value="consent">Consent</option>
+                            <option value="lab-form">Lab form</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required>
+                        <button type="submit" class="btn-add"><i class="fas fa-upload"></i></button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <!-- Previous visits -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-history"></i> سجل الزيارات</h3>
+            <h3><i class="fas fa-history"></i> Visit history</h3>
             <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
                 <a href="<?php echo BASE_URL; ?>visit/create?patient_id=<?php echo $patient->id; ?>" class="btn-add-small">
-                    <i class="fas fa-plus"></i> زيارة جديدة
+                    <i class="fas fa-plus"></i> New visit
                 </a>
             <?php endif; ?>
         </div>
@@ -205,7 +418,7 @@
             <?php if (empty($patient->visits)): ?>
                 <div class="empty-state">
                     <i class="fas fa-calendar-times"></i>
-                    <p>لا توجد زيارات سابقة لهذا المريض</p>
+                    <p>No previous visits for this patient</p>
                 </div>
             <?php else: ?>
                 <div class="visits-timeline">
@@ -217,9 +430,9 @@
                                 <span class="year"><?php echo date('Y', strtotime($visit->visit_date)); ?></span>
                             </div>
                             <div class="visit-content">
-                                <h4>زيارة رقم <?php echo $visit->id; ?></h4>
+                                <h4>Visit No. <?php echo $visit->id; ?></h4>
                                 <p class="visit-doctor">
-                                    <i class="fas fa-user-md"></i> د. <?php echo htmlspecialchars($visit->doctor_name ?? 'غير محدد'); ?>
+                                    <i class="fas fa-user-md"></i> Dr. <?php echo htmlspecialchars($visit->doctor_name ?? 'Not specified'); ?>
                                 </p>
                                 <?php if (!empty($visit->complaint)): ?>
                                     <p class="visit-complaint">
@@ -232,7 +445,7 @@
                                     </p>
                                 <?php endif; ?>
                                 <a href="<?php echo BASE_URL; ?>visit/views/<?php echo $visit->id; ?>" class="btn-view-small">
-                                    عرض التفاصيل <i class="fas fa-arrow-left"></i>
+                                    View details <i class="fas fa-arrow-left"></i>
                                 </a>
                             </div>
                         </div>
@@ -243,14 +456,14 @@
     </div>
 
 
-    <!-- الوصفات السابق الوصفات السابقة -->
+    <!-- Previous prescriptions -->
     <?php if (!empty($patient->prescriptions)): ?>
         <div class="card">
             <div class="card-header">
-                <h3><i class="fas fa-prescription"></i> آخر الوصفات</h3>
+                <h3><i class="fas fa-prescription"></i> Latest prescriptions</h3>
                 <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
                     <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $patient->id; ?>" class="btn-add-small">
-                        <i class="fas fa-plus"></i> وصفة جديدة
+                        <i class="fas fa-plus"></i> New prescription
                     </a>
                 <?php endif; ?>
             </div>
@@ -259,20 +472,20 @@
                     <?php foreach ($patient->prescriptions as $presc): ?>
                         <div class="prescription-mini-item">
                             <div class="prescription-mini-header">
-                                <span class="prescription-mini-id">وصفة #<?php echo $presc->id; ?></span>
+                                <span class="prescription-mini-id">Prescription #<?php echo $presc->id; ?></span>
                                 <span class="prescription-mini-date"><?php echo date('Y-m-d', strtotime($presc->created_at)); ?></span>
                             </div>
                             <div class="prescription-mini-body">
                                 <span class="badge badge-<?php echo $presc->status == 'dispensed' ? 'success' : 'warning'; ?>">
-                                    <?php echo $presc->status == 'dispensed' ? 'تم الصرف' : 'قيد الانتظار'; ?>
+                                    <?php echo $presc->status == 'dispensed' ? 'Dispensed' : 'Pending'; ?>
                                 </span>
                                 <span class="prescription-mini-doctor">
-                                    <i class="fas fa-user-md"></i> د. <?php echo htmlspecialchars($presc->doctor_name ?? 'غير محدد'); ?>
+                                    <i class="fas fa-user-md"></i> Dr. <?php echo htmlspecialchars($presc->doctor_name ?? 'Not specified'); ?>
                                 </span>
                             </div>
                             <div class="prescription-mini-footer">
                                 <a href="<?php echo BASE_URL; ?>prescription/views/<?php echo $presc->id; ?>" class="btn-view-mini">
-                                    عرض <i class="fas fa-arrow-left"></i>
+                                    View <i class="fas fa-arrow-left"></i>
                                 </a>
                             </div>
                         </div>
@@ -283,7 +496,99 @@
     <?php endif; ?>
 
     <style>
-        /* ===== قائمة الزيارات المصغرة ===== */
+        /* ===== Extended patient record ===== */
+        .ext-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .ext-empty {
+            color: #6c757d;
+            font-size: 13px;
+            margin: 0 0 10px;
+        }
+        .ext-list {
+            list-style: none;
+            margin: 0 0 12px;
+            padding: 0;
+        }
+        .ext-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f3f5;
+            font-size: 14px;
+        }
+        .ext-list li form { margin: 0; }
+        .ext-form {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+            border-top: 1px solid #e9ecef;
+            padding-top: 10px;
+        }
+        .ext-form input[type=text], .ext-form input[type=date], .ext-form select, .ext-form input[type=file] {
+            padding: 6px 9px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 13px;
+            max-width: 160px;
+        }
+        .ext-form .chk { font-size: 12px; color: #495057; }
+        .btn-add {
+            padding: 6px 12px;
+            background: #0066cc;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-del {
+            padding: 4px 8px;
+            background: #f8d7da;
+            color: #721c24;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .btn-add-small {
+            padding: 5px 10px;
+            background: #0066cc;
+            color: #fff;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 12px;
+        }
+        .mini-badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 8px;
+            background: #e9ecef;
+            color: #495057;
+            margin-left: 4px;
+        }
+        .mini-badge.on { background: #d4edda; color: #155724; }
+        .mini-badge.off { background: #f8d7da; color: #721c24; }
+        .sev {
+            display: inline-block;
+            font-size: 10px;
+            padding: 1px 7px;
+            border-radius: 8px;
+            margin-right: 5px;
+        }
+        .sev-severe { background: #dc3545; color: #fff; }
+        .sev-moderate { background: #ffc107; color: #212529; }
+        .sev-mild { background: #d4edda; color: #155724; }
+        .ext-divider { border: none; border-top: 1px solid #e9ecef; margin: 12px 0; }
+        .muted { color: #6c757d; }
+        @media (max-width: 900px) { .ext-grid { grid-template-columns: 1fr; } }
+
+        /* ===== Compact visit list ===== */
         .visits-timeline {
             display: flex;
             flex-direction: column;
@@ -382,7 +687,7 @@
             text-decoration: underline;
         }
 
-        /* ===== قائمة الوصفات المصغرة ===== */
+        /* ===== Compact prescription list ===== */
         .prescriptions-mini-list {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -393,7 +698,7 @@
             background: #f8f9fa;
             border-radius: 10px;
             overflow: hidden;
-            border-right: 4px solid #0066cc;
+            border-left: 4px solid #0066cc;
             transition: all 0.3s;
         }
 
@@ -474,7 +779,7 @@
             background: #0052a3;
         }
 
-        /* ===== التصميم العام ===== */
+        /* ===== General styles ===== */
         .patient-view-container {
             max-width: 1400px;
             margin: 0 auto;
@@ -483,7 +788,7 @@
             background: #f8f9fa;
         }
 
-        /* ===== رأس الصفحة ===== */
+        /* ===== Page header ===== */
         .page-header {
             display: flex;
             justify-content: space-between;
@@ -533,7 +838,7 @@
             flex-wrap: wrap;
         }
 
-        /* ===== أزرار الإجراءات ===== */
+        /* ===== Action buttons ===== */
         .btn-back {
             background: #6c757d;
             color: white;
@@ -605,7 +910,7 @@
             background: #0052a3;
         }
 
-        /* ===== بطاقات الإحصائيات ===== */
+        /* ===== Stats cards ===== */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -675,7 +980,7 @@
             font-size: 14px;
         }
 
-        /* ===== البطاقة الرئيسية ===== */
+        /* ===== Main card ===== */
         .card {
             background: white;
             border-radius: 12px;
@@ -713,7 +1018,7 @@
             padding: 25px;
         }
 
-        /* ===== شبكة المعلومات ===== */
+        /* ===== Info grid ===== */
         .info-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -753,7 +1058,7 @@
             color: #1e2b37;
             font-size: 16px;
             font-weight: 500;
-            padding-right: 24px;
+            padding-left: 24px;
         }
 
         .phone-link {
@@ -765,7 +1070,7 @@
             text-decoration: underline;
         }
 
-        /* ===== سجل الزيارات ===== */
+        /* ===== Visit history ===== */
         .visits-timeline {
             display: flex;
             flex-direction: column;
@@ -857,7 +1162,7 @@
             text-decoration: underline;
         }
 
-        /* ===== الوصفات السابقة ===== */
+        /* ===== Previous prescriptions ===== */
         .prescriptions-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -869,7 +1174,7 @@
             border-radius: 10px;
             overflow: hidden;
             transition: all 0.3s;
-            border-right: 4px solid #0066cc;
+            border-left: 4px solid #0066cc;
         }
 
         .prescription-card:hover {
@@ -929,7 +1234,7 @@
             text-decoration: underline;
         }
 
-        /* ===== الشارات ===== */
+        /* ===== Badges ===== */
         .badge {
             display: inline-block;
             padding: 4px 8px;
@@ -948,7 +1253,7 @@
             color: #856404;
         }
 
-        /* ===== حالة فارغة ===== */
+        /* ===== Empty state ===== */
         .empty-state {
             text-align: center;
             padding: 50px 20px;
@@ -966,7 +1271,7 @@
             font-size: 16px;
         }
 
-        /* ===== تصميم متجاوب ===== */
+        /* ===== Responsive design ===== */
         @media (max-width: 768px) {
             .patient-view-container {
                 padding: 15px;

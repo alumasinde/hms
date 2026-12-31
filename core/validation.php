@@ -1,5 +1,5 @@
 <?php
-// core/Validation.php - التحقق من صحة البيانات
+// core/Validation.php - input validation
 
 class Validation
 {
@@ -22,7 +22,7 @@ class Validation
     public function required($field, $message = null)
     {
         if (empty($this->data[$field])) {
-            $this->errors[$field][] = $message ?? "حقل $field مطلوب";
+            $this->errors[$field][] = $message ?? "The $field field is required";
         }
         return $this;
     }
@@ -30,7 +30,7 @@ class Validation
     public function email($field, $message = null)
     {
         if (!empty($this->data[$field]) && !filter_var($this->data[$field], FILTER_VALIDATE_EMAIL)) {
-            $this->errors[$field][] = $message ?? "حقل $field يجب أن يكون بريداً إلكترونياً صحيحاً";
+            $this->errors[$field][] = $message ?? "The $field field must be a valid email address";
         }
         return $this;
     }
@@ -38,7 +38,7 @@ class Validation
     public function min($field, $length, $message = null)
     {
         if (!empty($this->data[$field]) && strlen($this->data[$field]) < $length) {
-            $this->errors[$field][] = $message ?? "حقل $field يجب أن يكون على الأقل $length حروف";
+            $this->errors[$field][] = $message ?? "The $field field must be at least $length characters";
         }
         return $this;
     }
@@ -46,7 +46,7 @@ class Validation
     public function max($field, $length, $message = null)
     {
         if (!empty($this->data[$field]) && strlen($this->data[$field]) > $length) {
-            $this->errors[$field][] = $message ?? "حقل $field يجب أن يكون أقل من $length حرف";
+            $this->errors[$field][] = $message ?? "The $field field must be less than $length characters";
         }
         return $this;
     }
@@ -54,7 +54,7 @@ class Validation
     public function numeric($field, $message = null)
     {
         if (!empty($this->data[$field]) && !is_numeric($this->data[$field])) {
-            $this->errors[$field][] = $message ?? "حقل $field يجب أن يكون رقماً";
+            $this->errors[$field][] = $message ?? "The $field field must be a number";
         }
         return $this;
     }

@@ -1,17 +1,17 @@
-// تأكيد الإجراءات
+// Action confirmation
 function confirmAction(message, callback) {
   if (confirm(message)) {
     callback();
   }
 }
 
-// تنسيق التاريخ
+// Date formatting
 function formatDate(dateString) {
   const date = new Date(dateString);
-  return date.toLocaleDateString("ar-SA");
+  return date.toLocaleDateString("en-KE");
 }
 
-// إظهار مؤشر التحميل
+// Show the loading indicator
 function showLoading() {
   const loader = document.createElement("div");
   loader.className = "loader";
@@ -20,7 +20,7 @@ function showLoading() {
   document.body.appendChild(loader);
 }
 
-// إخفاء مؤشر التحميل
+// Hide the loading indicator
 function hideLoading() {
   const loader = document.getElementById("loader");
   if (loader) {
@@ -28,7 +28,7 @@ function hideLoading() {
   }
 }
 
-// إظهار إشعار
+// Show a notification
 function showNotification(message, type = "info") {
   const notification = document.createElement("div");
   notification.className = `notification notification-${type}`;
@@ -40,7 +40,7 @@ function showNotification(message, type = "info") {
   }, 3000);
 }
 
-// إغلاق التنبيهات تلقائياً
+// Auto-dismiss alerts
 document.addEventListener("DOMContentLoaded", function () {
   const alerts = document.querySelectorAll(".alert");
   alerts.forEach((alert) => {
@@ -51,7 +51,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 
-// إضافة loader styles
+// Add loader styles
 const style = document.createElement("style");
 style.textContent = `
     .loader {
@@ -87,7 +87,7 @@ style.textContent = `
         border-radius: 5px;
         box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         z-index: 1000;
-        border-right: 4px solid;
+        border-left: 4px solid;
     }
     .notification-info {
         border-color: #28a745;
@@ -131,7 +131,7 @@ document.addEventListener('click', function (e) {
         if (data.success) {
           showNotification(data.message, 'success');
         } else {
-          showNotification('حدث خطأ: ' + data.error, 'error');
+          showNotification('An error occurred: ' + data.error, 'error');
         }
       });
   }

@@ -1,10 +1,10 @@
 <!-- views/patient/list.php -->
 <div class="patients-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>قائمة المرضى</h1>
-            <p class="subtitle">إدارة وعرض جميع المرضى المسجلين في النظام</p>
+            <h1>Patient list</h1>
+            <p class="subtitle">Manage and view all registered patients</p>
         </div>
 
         <div class="header-actions">
@@ -15,13 +15,13 @@
 
             <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY])): ?>
                 <a href="<?php echo BASE_URL; ?>patient/create" class="btn-add">
-                    <i class="fas fa-plus"></i> إضافة مريض
+                    <i class="fas fa-plus"></i> Add patient
                 </a>
             <?php endif; ?>
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات حقيقية -->
+    <!-- Real stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon">
@@ -29,7 +29,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $stats['total']; ?></h3>
-                <p>إجمالي المرضى</p>
+                <p>Total patients</p>
             </div>
         </div>
 
@@ -39,7 +39,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $stats['males']; ?></h3>
-                <p>ذكور</p>
+                <p>Male</p>
                 <small><?php echo $stats['total'] > 0 ? round(($stats['males'] / $stats['total']) * 100) : 0; ?>%</small>
             </div>
         </div>
@@ -50,7 +50,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $stats['females']; ?></h3>
-                <p>إناث</p>
+                <p>Female</p>
                 <small><?php echo $stats['total'] > 0 ? round(($stats['females'] / $stats['total']) * 100) : 0; ?>%</small>
             </div>
         </div>
@@ -61,19 +61,19 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $stats['today']; ?></h3>
-                <p>جدد اليوم</p>
+                <p>New today</p>
             </div>
         </div>
     </div>
 
-    <!-- جدول المرضى -->
+    <!-- Patients table -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-list"></i> قائمة المرضى</h3>
+            <h3><i class="fas fa-list"></i> Patient list</h3>
             <div class="card-actions">
                 <div class="search-box">
                     <i class="fas fa-search"></i>
-                    <input type="text" id="searchPatient" placeholder="بحث عن مريض...">
+                    <input type="text" id="searchPatient" placeholder="Search patients...">
                 </div>
             </div>
         </div>
@@ -84,14 +84,14 @@
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>الاسم</th>
-                            <th>رقم الهوية</th>
-                            <th>الهاتف</th>
-                            <th>فصيلة الدم</th>
-                            <th>الجنس</th>
-                            <th>العمر</th>
-                            <th>تاريخ التسجيل</th>
-                            <th>الإجراءات</th>
+                            <th>Name</th>
+                            <th>ID number</th>
+                            <th>Phone</th>
+                            <th>Blood type</th>
+                            <th>Gender</th>
+                            <th>Age</th>
+                            <th>Registration date</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="patientsTableBody">
@@ -99,13 +99,13 @@
                             <tr>
                                 <td colspan="8" class="empty-table">
                                     <i class="fas fa-inbox"></i>
-                                    <p>لا يوجد مرضى مسجلين</p>
+                                    <p>No registered patients</p>
                                 </td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($patients as $index => $patient): ?>
                                 <?php
-                                // حساب العمر إذا كان تاريخ الميلاد موجوداً
+                                // Calculate age if date of birth is present
                                 $age = '';
                                 if ($patient->birth_date) {
                                     $birth = new DateTime($patient->birth_date);
@@ -149,14 +149,14 @@
                                     <td>
                                         <span class="badge badge-<?php echo $patient->gender == 'male' ? 'info' : 'success'; ?>">
                                             <i class="fas fa-<?php echo $patient->gender == 'male' ? 'mars' : 'venus'; ?>"></i>
-                                            <?php echo $patient->gender == 'male' ? 'ذكر' : ($patient->gender == 'female' ? 'أنثى' : '-'); ?>
+                                            <?php echo $patient->gender == 'male' ? 'Male' : ($patient->gender == 'female' ? 'Female' : '-'); ?>
                                         </span>
                                     </td>
                                     <td>
                                         <?php if ($age): ?>
                                             <span class="age-badge">
                                                 <i class="fas fa-birthday-cake"></i>
-                                                <?php echo $age; ?> سنة
+                                                <?php echo $age; ?> years
                                             </span>
                                         <?php else: ?>
                                             -
@@ -171,20 +171,20 @@
                                     <td>
                                         <div class="action-buttons">
                                             <a href="<?php echo BASE_URL; ?>patient/views/<?php echo $patient->id; ?>"
-                                                class="btn-icon" title="عرض التفاصيل">
+                                                class="btn-icon" title="View details">
                                                 <i class="fas fa-eye"></i>
                                             </a>
 
                                             <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
                                                 <a href="<?php echo BASE_URL; ?>patient/edit/<?php echo $patient->id; ?>"
-                                                    class="btn-icon" title="تعديل">
+                                                    class="btn-icon" title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
                                             <?php endif; ?>
 
                                             <?php if (Auth::has_Role(ROLE_DOCTOR)): ?>
                                                 <a href="<?php echo BASE_URL; ?>prescription/create?patient_id=<?php echo $patient->id; ?>"
-                                                    class="btn-icon" title="إنشاء وصفة">
+                                                    class="btn-icon" title="Create prescription">
                                                     <i class="fas fa-prescription"></i>
                                                 </a>
                                             <?php endif; ?>
@@ -199,35 +199,35 @@
         </div>
     </div>
 
-    <!-- توزيع المرضى (بيانات حقيقية) -->
+    <!-- Patient distribution (real data) -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-chart-pie"></i> توزيع المرضى</h3>
+            <h3><i class="fas fa-chart-pie"></i> Patient distribution</h3>
         </div>
         <div class="card-body">
             <div class="impact-grid">
                 <div class="impact-item">
-                    <span class="impact-label">الأطفال (أقل من 18):</span>
+                    <span class="impact-label">Children (under 18):</span>
                     <span class="impact-value"><?php echo $stats['children']; ?></span>
                 </div>
                 <div class="impact-item">
-                    <span class="impact-label">كبار السن (فوق 60):</span>
+                    <span class="impact-label">Elderly (over 60):</span>
                     <span class="impact-value"><?php echo $stats['elderly']; ?></span>
                 </div>
                 <div class="impact-item">
-                    <span class="impact-label">مكررين (زيارتان فأكثر):</span>
+                    <span class="impact-label">Repeat (2+ visits):</span>
                     <span class="impact-value"><?php echo $stats['repeat']; ?></span>
                 </div>
                 <div class="impact-item">
-                    <span class="impact-label">جدد هذا الشهر:</span>
+                    <span class="impact-label">New this month:</span>
                     <span class="impact-value"><?php echo $stats['monthly'] ?? 0; ?></span>
                 </div>
             </div>
 
-            <!-- توزيع الأعمار -->
+            <!-- Age distribution -->
             <?php if (!empty($ageDistribution)): ?>
                 <div class="age-distribution" style="margin-top: 20px;">
-                    <h4>توزيع الفئات العمرية</h4>
+                    <h4>Age group distribution</h4>
                     <div class="age-bars">
                         <?php
                         $total = array_sum($ageDistribution);
@@ -249,14 +249,14 @@
     </div>
 </div>
 
-<!-- JavaScript للبحث المباشر -->
+<!-- JavaScript for live search -->
 <script>
     document.getElementById('searchPatient').addEventListener('keyup', function() {
         let searchText = this.value.toLowerCase();
         let rows = document.querySelectorAll('#patientsTableBody tr');
 
         rows.forEach(row => {
-            if (row.querySelector('.empty-table')) return; // تجاهل صف "لا يوجد بيانات"
+            if (row.querySelector('.empty-table')) return; // Skip the "No data" row
 
             let name = row.querySelector('.patient-name')?.textContent.toLowerCase() || '';
             let nationalId = row.cells[2]?.textContent.toLowerCase() || '';
@@ -272,7 +272,7 @@
 </script>
 
 <style>
-    /* ===== التصميم العام ===== */
+    /* ===== General styles ===== */
     .patients-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -281,7 +281,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== رأس الصفحة ===== */
+    /* ===== Page header ===== */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -325,7 +325,7 @@
         color: #0066cc;
     }
 
-    /* ===== زر الإضافة ===== */
+    /* ===== Add button ===== */
     .btn-add {
         background: #0066cc;
         color: white;
@@ -346,7 +346,7 @@
         box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
     }
 
-    /* ===== بطاقات الإحصائيات ===== */
+    /* ===== Stats cards ===== */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -403,7 +403,7 @@
         font-size: 12px;
     }
 
-    /* ===== البطاقة الرئيسية ===== */
+    /* ===== Main card ===== */
     .card {
         background: white;
         border-radius: 12px;
@@ -443,7 +443,7 @@
         gap: 15px;
     }
 
-    /* ===== صندوق البحث ===== */
+    /* ===== Search box ===== */
     .search-box {
         position: relative;
         min-width: 250px;
@@ -451,7 +451,7 @@
 
     .search-box i {
         position: absolute;
-        right: 12px;
+        left: 12px;
         top: 50%;
         transform: translateY(-50%);
         color: #6c757d;
@@ -459,7 +459,7 @@
 
     .search-box input {
         width: 100%;
-        padding: 8px 35px 8px 12px;
+        padding: 8px 12px 8px 35px;
         border: 1px solid #dee2e6;
         border-radius: 8px;
         font-size: 14px;
@@ -472,7 +472,7 @@
         box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
     }
 
-    /* ===== الجدول ===== */
+    /* ===== Table ===== */
     .table-responsive {
         overflow-x: auto;
     }
@@ -480,7 +480,7 @@
     .table {
         width: 100%;
         border-collapse: collapse;
-        text-align: right;
+        text-align: left;
     }
 
     .table th {
@@ -503,7 +503,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== صف فارغ ===== */
+    /* ===== Empty row ===== */
     .empty-table {
         text-align: center;
         padding: 50px !important;
@@ -516,7 +516,7 @@
         opacity: 0.3;
     }
 
-    /* ===== اسم المريض مع أيقونة ===== */
+    /* ===== Patient name with icon ===== */
     .patient-name {
         display: flex;
         align-items: center;
@@ -528,7 +528,7 @@
         font-size: 20px;
     }
 
-    /* ===== رابط الهاتف ===== */
+    /* ===== Phone link ===== */
     .phone-link {
         color: #0066cc;
         text-decoration: none;
@@ -541,7 +541,7 @@
         text-decoration: underline;
     }
 
-    /* ===== الشارات ===== */
+    /* ===== Badges ===== */
     .badge {
         display: inline-flex;
         align-items: center;
@@ -566,7 +566,7 @@
         font-size: 12px;
     }
 
-    /* ===== شارة العمر ===== */
+    /* ===== Age badge ===== */
     .age-badge {
         display: inline-flex;
         align-items: center;
@@ -582,7 +582,7 @@
         color: #0066cc;
     }
 
-    /* ===== تاريخ التسجيل ===== */
+    /* ===== Registration date ===== */
     .date-cell {
         display: flex;
         align-items: center;
@@ -595,7 +595,7 @@
         color: #0066cc;
     }
 
-    /* ===== أزرار الإجراءات ===== */
+    /* ===== Action buttons ===== */
     .action-buttons {
         display: flex;
         gap: 8px;
@@ -621,7 +621,7 @@
         transform: translateY(-2px);
     }
 
-    /* ===== توزيع الأعمار ===== */
+    /* ===== Age distribution ===== */
     .age-distribution h4 {
         margin: 0 0 15px 0;
         color: #1e2b37;
@@ -668,7 +668,7 @@
         font-weight: 500;
     }
 
-    /* ===== أثر المرضى ===== */
+    /* ===== Patients impact ===== */
     .impact-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -696,7 +696,7 @@
         font-size: 18px;
     }
 
-    /* ===== تصميم متجاوب ===== */
+    /* ===== Responsive design ===== */
     @media (max-width: 768px) {
         .patients-container {
             padding: 15px;

@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
         addBtn.addEventListener('click', addMedicineRow);
     }
     
-    // حذف صف دواء
+    // Remove a medicine row
     document.addEventListener('click', function(e) {
         if (e.target.classList.contains('remove-medicine')) {
             e.target.closest('.medicine-item').remove();
@@ -22,24 +22,24 @@ function addMedicineRow() {
     medicineIndex++;
 }
 
-// التحقق من صحة النموذج قبل الإرسال
+// Validate the form before submitting
 function validatePrescriptionForm() {
     const patientId = document.getElementById('patient_id').value;
     if (!patientId) {
-        alert('الرجاء اختيار مريض');
+        alert('Please select a patient');
         return false;
     }
     
     const medicineRows = document.querySelectorAll('.medicine-item');
     if (medicineRows.length === 0) {
-        alert('الرجاء إضافة دواء واحد على الأقل');
+        alert('Please add at least one medicine');
         return false;
     }
     
     for (let row of medicineRows) {
         const select = row.querySelector('.medicine-select');
         if (!select.value) {
-            alert('الرجاء اختيار دواء لجميع الصفوف');
+            alert('Please select a medicine for every row');
             return false;
         }
     }

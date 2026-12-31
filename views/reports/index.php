@@ -1,10 +1,10 @@
 <!-- views/reports/index.php -->
 <div class="reports-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>التقارير</h1>
-            <p class="subtitle">تحليل وإدارة بيانات النظام من خلال تقارير متنوعة</p>
+            <h1>Reports</h1>
+            <p class="subtitle">Analyze and manage system data through reports</p>
         </div>
 
         <div class="header-actions">
@@ -15,7 +15,7 @@
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات سريعة -->
+    <!-- Quick stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon blue">
@@ -23,7 +23,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $totalConsumption ?? 0; ?></h3>
-                <p>إجمالي الاستهلاك الشهري</p>
+                <p>Total monthly consumption</p>
             </div>
         </div>
 
@@ -33,7 +33,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $totalMedicines ?? 0; ?></h3>
-                <p>إجمالي الأدوية</p>
+                <p>Total medicines</p>
             </div>
         </div>
 
@@ -43,7 +43,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $totalPrescriptions ?? 0; ?></h3>
-                <p>إجمالي الوصفات</p>
+                <p>Total prescriptions</p>
             </div>
         </div>
 
@@ -53,144 +53,144 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $thisMonth ?? date('m'); ?></h3>
-                <p>الشهر الحالي</p>
+                <p>Current month</p>
             </div>
         </div>
     </div>
 
-    <!-- شبكة التقارير -->
+    <!-- Reports grid -->
     <div class="reports-grid">
-        <!-- تقرير استهلاك الأدوية -->
+        <!-- Medicine consumption report -->
         <div class="report-card">
             <div class="report-icon consumption">
                 <i class="fas fa-chart-line"></i>
             </div>
             <div class="report-content">
-                <h3>تقرير استهلاك الأدوية</h3>
-                <p>عرض كمية الاستهلاك اليومي أو الشهري للأدوية مع تحليل الاتجاهات</p>
+                <h3>Medicine consumption report</h3>
+                <p>Show daily or monthly medicine consumption with trend analysis</p>
                 <div class="report-meta">
-                    <span><i class="fas fa-chart-simple"></i> تحليل كمي</span>
-                    <span><i class="fas fa-calendar-week"></i> يومي/شهري</span>
+                    <span><i class="fas fa-chart-simple"></i> Quantitative analysis</span>
+                    <span><i class="fas fa-calendar-week"></i> Daily/Monthly</span>
                 </div>
                 <a href="<?php echo BASE_URL; ?>report/consumption" class="btn-report">
-                    <i class="fas fa-eye"></i> عرض التقرير
+                    <i class="fas fa-eye"></i> View report
                     <i class="fas fa-arrow-left"></i>
                 </a>
             </div>
         </div>
 
-        <!-- تقرير المخزون -->
+        <!-- Stock report -->
         <div class="report-card">
             <div class="report-icon inventory">
                 <i class="fas fa-boxes"></i>
             </div>
             <div class="report-content">
-                <h3>تقرير المخزون</h3>
-                <p>عرض حالة المخزون الحالية لجميع الأدوية مع تنبيهات النقص والانتهاء</p>
+                <h3>Stock report</h3>
+                <p>Show current stock status for all medicines with shortage and expiry alerts</p>
                 <div class="report-meta">
-                    <span><i class="fas fa-check-circle"></i> حالة المخزون</span>
-                    <span><i class="fas fa-exclamation-triangle"></i> تنبيهات</span>
+                    <span><i class="fas fa-check-circle"></i> Stock status</span>
+                    <span><i class="fas fa-exclamation-triangle"></i> Alerts</span>
                 </div>
                 <a href="<?php echo BASE_URL; ?>report/inventory" class="btn-report">
-                    <i class="fas fa-eye"></i> عرض التقرير
+                    <i class="fas fa-eye"></i> View report
                     <i class="fas fa-arrow-left"></i>
                 </a>
             </div>
         </div>
 
-        <!-- تقرير الوصفات -->
+        <!-- Prescriptions report -->
         <div class="report-card">
             <div class="report-icon prescriptions">
                 <i class="fas fa-prescription"></i>
             </div>
             <div class="report-content">
-                <h3>تقرير الوصفات</h3>
-                <p>عرض إحصائيات الوصفات الطبية حسب الأطباء والأقسام والفترات الزمنية</p>
+                <h3>Prescriptions report</h3>
+                <p>Show prescription statistics by doctor, department and period</p>
                 <div class="report-meta">
-                    <span><i class="fas fa-user-md"></i> حسب الطبيب</span>
-                    <span><i class="fas fa-building"></i> حسب القسم</span>
+                    <span><i class="fas fa-user-md"></i> By doctor</span>
+                    <span><i class="fas fa-building"></i> By department</span>
                 </div>
                 <a href="<?php echo BASE_URL; ?>report/prescriptions" class="btn-report">
-                    <i class="fas fa-eye"></i> عرض التقرير
+                    <i class="fas fa-eye"></i> View report
                     <i class="fas fa-arrow-left"></i>
                 </a>
             </div>
         </div>
 
-        <!-- تقرير حركة المخزون -->
+        <!-- Stock movement report -->
         <div class="report-card">
             <div class="report-icon movements">
                 <i class="fas fa-exchange-alt"></i>
             </div>
             <div class="report-content">
-                <h3>تقرير حركة المخزون</h3>
-                <p>عرض سجل حركات الإضافة والصرف مع تفاصيل المستخدمين والتواريخ</p>
+                <h3>Stock movement report</h3>
+                <p>Show the add/dispense movement log with user and date details</p>
                 <div class="report-meta">
-                    <span><i class="fas fa-plus-circle"></i> إضافات</span>
-                    <span><i class="fas fa-minus-circle"></i> صرف</span>
+                    <span><i class="fas fa-plus-circle"></i> Additions</span>
+                    <span><i class="fas fa-minus-circle"></i> Dispensed</span>
                 </div>
                 <a href="<?php echo BASE_URL; ?>report/movements" class="btn-report">
-                    <i class="fas fa-eye"></i> عرض التقرير
+                    <i class="fas fa-eye"></i> View report
                     <i class="fas fa-arrow-left"></i>
                 </a>
             </div>
         </div>
 
-        <!-- تقرير الأدوية منخفضة المخزون -->
+        <!-- Low-stock medicines report -->
         <div class="report-card">
             <div class="report-icon low-stock">
                 <i class="fas fa-exclamation-triangle"></i>
             </div>
             <div class="report-content">
-                <h3>تقرير الأدوية المنخفضة</h3>
-                <p>عرض قائمة الأدوية التي وصلت للحد الأدنى أو أقل مع توصيات إعادة التزويد</p>
+                <h3>Low-stock medicines report</h3>
+                <p>List medicines at or below the minimum level with restock recommendations</p>
                 <div class="report-meta">
-                    <span><i class="fas fa-chart-down"></i> منخفضة</span>
-                    <span><i class="fas fa-skull-crossbones"></i> حرجة</span>
+                    <span><i class="fas fa-chart-down"></i> Low</span>
+                    <span><i class="fas fa-skull-crossbones"></i> Critical</span>
                 </div>
                 <a href="<?php echo BASE_URL; ?>report/lowStock" class="btn-report">
-                    <i class="fas fa-eye"></i> عرض التقرير
+                    <i class="fas fa-eye"></i> View report
                     <i class="fas fa-arrow-left"></i>
                 </a>
             </div>
         </div>
 
-        <!-- تقرير الأدوية منتهية الصلاحية -->
+        <!-- Expired medicines report -->
         <div class="report-card">
             <div class="report-icon expiry">
                 <i class="fas fa-hourglass-end"></i>
             </div>
             <div class="report-content">
-                <h3>تقرير الأدوية منتهية الصلاحية</h3>
-                <p>عرض الأدوية التي انتهت صلاحيتها أو قاربت على الانتهاء</p>
+                <h3>Expired medicines report</h3>
+                <p>Show expired and near-expiry medicines</p>
                 <div class="report-meta">
-                    <span><i class="fas fa-calendar-times"></i> منتهية</span>
-                    <span><i class="fas fa-hourglass-half"></i> قاربت</span>
+                    <span><i class="fas fa-calendar-times"></i> Expired</span>
+                    <span><i class="fas fa-hourglass-half"></i> Nearing</span>
                 </div>
                 <a href="<?php echo BASE_URL; ?>report/expiry" class="btn-report">
-                    <i class="fas fa-eye"></i> عرض التقرير
+                    <i class="fas fa-eye"></i> View report
                     <i class="fas fa-arrow-left"></i>
                 </a>
             </div>
         </div>
     </div>
 
-    <!-- معلومات إضافية -->
+    <!-- Additional information -->
     <div class="info-card">
         <div class="info-icon">
             <i class="fas fa-chart-pie"></i>
         </div>
         <div class="info-content">
-            <h4>تحليل البيانات</h4>
-            <p>• يمكنك تصدير التقارير بصيغة PDF أو Excel<br>
-                • تحديد الفترات الزمنية المطلوبة لعرض البيانات بدقة<br>
-                • تحليل اتجاهات الاستهلاك لتخطيط أفضل للمخزون</p>
+            <h4>Data analysis</h4>
+            <p>• You can export reports as PDF or Excel<br>
+                • Select the time periods needed to view accurate data<br>
+                • Analyze consumption trends for better stock planning</p>
         </div>
     </div>
 </div>
 
 <style>
-    /* ===== التصميم العام ===== */
+    /* ===== General styles ===== */
     .reports-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -199,7 +199,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== رأس الصفحة ===== */
+    /* ===== Page header ===== */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -243,7 +243,7 @@
         color: #0066cc;
     }
 
-    /* ===== بطاقات الإحصائيات ===== */
+    /* ===== Stats cards ===== */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -313,7 +313,7 @@
         font-size: 14px;
     }
 
-    /* ===== شبكة التقارير ===== */
+    /* ===== Reports grid ===== */
     .reports-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
@@ -440,7 +440,7 @@
         transform: translateX(-5px);
     }
 
-    /* ===== بطاقة معلومات ===== */
+    /* ===== Info card ===== */
     .info-card {
         background: linear-gradient(135deg, #e3f2fd 0%, #bbdef5 100%);
         border-radius: 12px;
@@ -478,7 +478,7 @@
         line-height: 1.6;
     }
 
-    /* ===== تصميم متجاوب ===== */
+    /* ===== Responsive design ===== */
     @media (max-width: 1024px) {
         .reports-grid {
             grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));

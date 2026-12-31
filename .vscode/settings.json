@@ -1,7 +1,7 @@
 {
     "editor.formatOnSave": true,
     // "editor.defaultFormatter": "vscode.php-language-features",
-    "workbench.colorTheme": "Default Dark Modern",
+    "workbench.colorTheme": "Dark Modern",
     "editor.aiStats.enabled": true,
     "launch": {
         "version": "0.2.0",

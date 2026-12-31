@@ -15,23 +15,26 @@ class VisitController extends Controller
     public function middleware()
     {
         return [
-            'create' => [ROLE_DOCTOR],
-            'store' => [ROLE_DOCTOR],
-            'view' => [ROLE_DOCTOR, ROLE_ADMIN],
-            'list' => [ROLE_DOCTOR, ROLE_ADMIN],
-            'updateStatus' => [ROLE_DOCTOR]
+            'create' => [ROLE_DOCTOR, ROLE_ADMIN],
+            'store' => [ROLE_DOCTOR, ROLE_ADMIN],
+            'view' => [ROLE_DOCTOR, ROLE_ADMIN, ROLE_NURSE],
+            'views' => [ROLE_DOCTOR, ROLE_ADMIN, ROLE_NURSE],
+            'list' => [ROLE_DOCTOR, ROLE_ADMIN, ROLE_NURSE],
+            'updateStatus' => [ROLE_DOCTOR],
+            'triage' => [ROLE_NURSE, ROLE_DOCTOR, ROLE_ADMIN],
+            'storeTriage' => [ROLE_NURSE, ROLE_DOCTOR, ROLE_ADMIN]
         ];
     }
 
     /**
-     * عرض نموذج إضافة زيارة
+     * Show the new-visit form
      */
     public function create()
     {
         $patientId = $_GET['patient_id'] ?? 0;
 
         if (!$patientId) {
-            Session::flash('error', 'الرجاء اختيار مريض أولاً');
+            Session::flash('error', 'Please select a patient first');
             $this->redirect('patient/list');
             return;
         }
@@ -39,16 +42,21 @@ class VisitController extends Controller
         $patient = $this->patientModel->find($patientId);
 
         if (!$patient) {
-            Session::flash('error', 'المريض غير موجود');
+            Session::flash('error', 'Patient not found');
             $this->redirect('patient/list');
             return;
         }
 
-        $this->view('visit.create', ['patient' => $patient]);
+        $pdo = Database::getInstance();
+        $departments = $pdo->query(
+            "SELECT id, name FROM departments WHERE is_active = 1 ORDER BY name"
+        )->fetchAll();
+
+        $this->view('visit.create', ['patient' => $patient, 'departments' => $departments]);
     }
 
     /**
-     * حفظ زيارة جديدة
+     * Save a new visit
      */
     public function store()
     {
@@ -57,9 +65,14 @@ class VisitController extends Controller
             return;
         }
 
+        $visitType = in_array($_POST['visit_type'] ?? '', ['opd', 'ipd', 'emergency', 'review'])
+            ? $_POST['visit_type'] : 'opd';
+
         $data = [
             'patient_id' => $_POST['patient_id'] ?? 0,
             'doctor_id' => Auth::id(),
+            'department_id' => ($_POST['department_id'] ?? '') ?: null,
+            'visit_type' => $visitType,
             'complaint' => $_POST['complaint'] ?? '',
             'diagnosis' => $_POST['diagnosis'] ?? '',
             'notes' => $_POST['notes'] ?? '',
@@ -68,46 +81,46 @@ class VisitController extends Controller
         ];
 
         if (empty($data['patient_id'])) {
-            Session::flash('error', 'بيانات غير صحيحة');
+            Session::flash('error', 'Invalid data');
             $this->redirect('patient/list');
             return;
         }
 
         if ($this->visitModel->create($data)) {
-            Session::flash('success', 'تم تسجيل الزيارة بنجاح');
+            Session::flash('success', 'Visit recorded successfully');
 
-            // إذا تم إنشاء وصفة من الزيارة
+            // Continue to a prescription if requested
             if (isset($_POST['create_prescription']) && $_POST['create_prescription'] == 1) {
                 $this->redirect('prescription/create?patient_id=' . $data['patient_id']);
             } else {
                 $this->redirect('patient/views/' . $data['patient_id']);
             }
         } else {
-            Session::flash('error', 'حدث خطأ أثناء تسجيل الزيارة');
+            Session::flash('error', 'An error occurred while recording the visit');
             $this->redirect('visit/create?patient_id=' . $data['patient_id']);
         }
     }
     /**
-     * عرض تفاصيل زيارة
+     * Show visit details
      */
     public function views($id)
     {
         $visit = $this->visitModel->getWithDetails($id);
 
         if (!$visit) {
-            Session::flash('error', 'الزيارة غير موجودة');
+            Session::flash('error', 'Visit not found');
             $this->redirect('visit/list');
             return;
         }
 
-        // جلب الوصفات المرتبطة بهذه الزيارة
+        // Fetch prescriptions linked to this visit
         $prescriptionModel = new Prescription();
         $visit->prescriptions = $prescriptionModel->getByVisit($id);
 
         $this->view('visit.view', ['visit' => $visit]);
     }
     /**
-     * عرض قائمة الزيارات
+     * Show the visit list
      */
     public function list()
     {
@@ -137,12 +150,12 @@ class VisitController extends Controller
     }
 
     /**
-     * تحديث حالة الزيارة
+     * Update a visit's status
      */
     public function updateStatus()
     {
         if (!$this->isAjax()) {
-            $this->json(['error' => 'طلب غير صالح'], 400);
+            $this->json(['error' => 'Invalid request'], 400);
             return;
         }
 
@@ -150,9 +163,102 @@ class VisitController extends Controller
         $status = $_POST['status'] ?? '';
 
         if ($this->visitModel->updateStatus($id, $status)) {
-            $this->json(['success' => true, 'message' => 'تم تحديث الحالة']);
+            $this->json(['success' => true, 'message' => 'Status updated']);
         } else {
-            $this->json(['error' => 'فشل التحديث'], 500);
+            $this->json(['error' => 'Update failed'], 500);
         }
+    }
+
+    /**
+     * Triage form: nurse records vitals before the doctor consults
+     */
+    public function triage($id)
+    {
+        $visit = $this->visitModel->getWithDetails(validateId($id, 'queue/board'));
+
+        if (!$visit) {
+            Session::flash('error', 'Visit not found');
+            $this->redirect('queue/board');
+            return;
+        }
+
+        $this->view('visit.triage', ['visit' => $visit]);
+    }
+
+    /**
+     * Save triage vitals and move the patient to the consultation queue
+     */
+    public function storeTriage($id)
+    {
+        $id = validateId($id, 'queue/board');
+        $visit = $this->visitModel->find($id);
+
+        if (!$visit) {
+            Session::flash('error', 'Visit not found');
+            $this->redirect('queue/board');
+            return;
+        }
+
+        $category = in_array($_POST['triage_category'] ?? '', ['emergency', 'urgent', 'normal'])
+            ? $_POST['triage_category'] : 'normal';
+
+        $num = function ($key) {
+            $v = trim($_POST[$key] ?? '');
+            return $v === '' ? null : (float)$v;
+        };
+
+        $pdo = Database::getInstance();
+        try {
+            $pdo->beginTransaction();
+
+            $this->visitModel->saveTriage($id, [
+                'triage_category' => $category,
+                'triage_by' => Auth::id(),
+                'triage_at' => date('Y-m-d H:i:s'),
+                'temperature_c' => $num('temperature_c'),
+                'bp_systolic' => $num('bp_systolic'),
+                'bp_diastolic' => $num('bp_diastolic'),
+                'pulse_bpm' => $num('pulse_bpm'),
+                'resp_rate' => $num('resp_rate'),
+                'spo2' => $num('spo2'),
+                'weight_kg' => $num('weight_kg'),
+                'height_cm' => $num('height_cm')
+            ]);
+
+            // Advance the queue: finish triage stage, enqueue for consultation
+            $queueModel = new QueueEntry();
+            $entry = $queueModel->getActiveByVisit($id);
+            $orgId = $_SESSION['organization_id'];
+            $deptId = $visit->department_id ?: 1;
+            $today = date('Y-m-d');
+
+            if ($entry && $entry->stage === 'triage') {
+                $queueModel->setStatus($entry->id, 'done', [
+                    'completed_at' => date('Y-m-d H:i:s')
+                ]);
+            }
+
+            $queueNo = $queueModel->nextQueueNo($orgId, $deptId, $today);
+            $queueModel->create([
+                'organization_id' => $orgId,
+                'patient_id' => $visit->patient_id,
+                'visit_id' => $id,
+                'department_id' => $deptId,
+                'queue_no' => $queueNo,
+                'queue_date' => $today,
+                'stage' => 'consultation',
+                'priority' => $category,
+                'status' => 'waiting'
+            ]);
+
+            $pdo->commit();
+            Session::flash('success', "Vitals recorded; consultation queue no. $queueNo");
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            error_log('Triage error: ' . $e->getMessage());
+            Session::flash('error', 'Could not save vitals');
+        }
+
+        $this->redirect('queue/board');
     }
 }

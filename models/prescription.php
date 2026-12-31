@@ -6,7 +6,7 @@ class Prescription extends Model
     protected $table = 'prescriptions';
 
     /**
-     * إنشاء وصفة جديدة
+     * Create a new prescription
      */
     public function create($data)
     {
@@ -23,7 +23,7 @@ class Prescription extends Model
     }
 
     /**
-     * جلب عدد وصفات اليوم
+     * Fetch today's prescription count
      */
     public function getTodayCount()
     {
@@ -42,7 +42,7 @@ class Prescription extends Model
     }
 
     /**
-     * جلب عدد الوصفات المنتظرة
+     * Fetch the pending prescription count
      */
     public function getPendingCount()
     {
@@ -61,7 +61,7 @@ class Prescription extends Model
     }
 
     /**
-     * جلب الوصفات المنتظرة
+     * Fetch pending prescriptions
      */
     public function getPending()
     {
@@ -84,7 +84,7 @@ class Prescription extends Model
     }
 
     /**
-     * جلب جميع الوصفات
+     * Fetch all prescriptions
      */
     public function getAll()
     {
@@ -110,7 +110,7 @@ class Prescription extends Model
     }
 
     /**
-     * جلب وصفة مع التفاصيل
+     * Fetch a prescription with details
      */
     public function getWithDetails($id)
     {
@@ -142,7 +142,7 @@ class Prescription extends Model
     }
 
     /**
-     * جلب عناصر الوصفة
+     * Fetch prescription items
      */
     public function getItems($prescriptionId)
     {
@@ -162,7 +162,7 @@ class Prescription extends Model
     }
 
     /**
-     * إضافة عنصر إلى الوصفة
+     * Add an item to a prescription
      */
     public function addItem($data)
     {
@@ -186,7 +186,7 @@ class Prescription extends Model
     }
 
     /**
-     * تحديث حالة الوصفة
+     * Update a prescription status
      */
     public function updateStatus($id, $status, $dispensedBy = null)
     {
@@ -208,18 +208,18 @@ class Prescription extends Model
         }
     }
     /**
-     * جلب الوصفات المرتبطة بزيارة معينة
+     * Fetch prescriptions linked to a visit
      */
     public function getByVisit($visitId)
     {
         try {
-            // التحقق من وجود عمود visit_id
+            // Check whether the visit_id column exists
             $stmt = $this->pdo->prepare("SHOW COLUMNS FROM {$this->table} LIKE 'visit_id'");
             $stmt->execute();
             $columnExists = $stmt->fetch();
 
             if (!$columnExists) {
-                // إذا لم يكن العمود موجوداً، نرجع مصفوفة فارغة
+                // If the column does not exist, return an empty array
                 error_log("Column 'visit_id' does not exist in prescriptions table");
                 return [];
             }
@@ -243,7 +243,7 @@ class Prescription extends Model
     }
 
     /**
-     * جلب الوصفات لمريض معين
+     * Fetch prescriptions for a given patient
      */
     public function getByPatient($patientId, $limit = 10)
     {

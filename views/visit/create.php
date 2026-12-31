@@ -1,10 +1,10 @@
 <!-- views/visit/create.php -->
 <div class="visit-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>تسجيل زيارة جديدة</h1>
-            <p class="subtitle">تسجيل زيارة للمريض: <?php echo htmlspecialchars($patient->name); ?></p>
+            <h1>Record new visit</h1>
+            <p class="subtitle">Record a patient visit: <?php echo htmlspecialchars($patient->name); ?></p>
         </div>
 
         <div class="header-actions">
@@ -13,12 +13,12 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
             <a href="<?php echo BASE_URL; ?>patient/views/<?php echo $patient->id; ?>" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- معلومات المريض السريعة -->
+    <!-- Quick patient info -->
     <div class="patient-info-card">
         <div class="patient-avatar">
             <i class="fas fa-user-circle fa-3x"></i>
@@ -26,18 +26,18 @@
         <div class="patient-details">
             <h3><?php echo htmlspecialchars($patient->name); ?></h3>
             <p>
-                <i class="fas fa-id-card"></i> <?php echo htmlspecialchars($patient->national_id ?? 'لا يوجد'); ?> |
-                <i class="fas fa-phone"></i> <?php echo htmlspecialchars($patient->phone ?? 'لا يوجد'); ?> |
+                <i class="fas fa-id-card"></i> <?php echo htmlspecialchars($patient->national_id ?? 'None'); ?> |
+                <i class="fas fa-phone"></i> <?php echo htmlspecialchars($patient->phone ?? 'None'); ?> |
                 <i class="fas fa-<?php echo $patient->gender == 'male' ? 'mars' : 'venus'; ?>"></i>
-                <?php echo $patient->gender == 'male' ? 'ذكر' : 'أنثى'; ?>
+                <?php echo $patient->gender == 'male' ? 'Male' : 'Female'; ?>
             </p>
         </div>
     </div>
 
-    <!-- نموذج تسجيل الزيارة -->
+    <!-- Visit registration form -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-notes-medical"></i> تفاصيل الزيارة</h3>
+            <h3><i class="fas fa-notes-medical"></i> Visit details</h3>
         </div>
         <div class="card-body">
             <form method="POST" action="<?php echo BASE_URL; ?>visit/store">
@@ -47,38 +47,56 @@
                 </div>
                 <div class="form-row">
                     <div class="form-group">
-                        <label><i class="fas fa-clock"></i> تاريخ الزيارة</label>
+                        <label><i class="fas fa-clock"></i> Visit date</label>
                         <input type="datetime-local" name="visit_date" value="<?php echo date('Y-m-d\TH:i'); ?>" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-tag"></i> Visit type</label>
+                        <select name="visit_type">
+                            <option value="opd">Outpatient (OPD)</option>
+                            <option value="emergency">Emergency</option>
+                            <option value="ipd">Inpatient (IPD)</option>
+                            <option value="review">Review</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-hospital"></i> Department</label>
+                        <select name="department_id">
+                            <option value="">Select department</option>
+                            <?php foreach ($departments ?? [] as $dept): ?>
+                                <option value="<?php echo $dept->id; ?>"><?php echo htmlspecialchars($dept->name); ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fas fa-head-side-cough"></i> الشكوى الرئيسية</label>
-                    <textarea name="complaint" rows="3" placeholder="ما هي شكوى المريض؟" required></textarea>
+                    <label><i class="fas fa-head-side-cough"></i> Chief complaint</label>
+                    <textarea name="complaint" rows="3" placeholder="What is the patient's complaint?" required></textarea>
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fas fa-stethoscope"></i> التشخيص</label>
-                    <textarea name="diagnosis" rows="4" placeholder="التشخيص الطبي..."></textarea>
+                    <label><i class="fas fa-stethoscope"></i> Diagnosis</label>
+                    <textarea name="diagnosis" rows="4" placeholder="Medical diagnosis..."></textarea>
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fas fa-notes-medical"></i> ملاحظات إضافية</label>
-                    <textarea name="notes" rows="3" placeholder="أي ملاحظات أخرى..."></textarea>
+                    <label><i class="fas fa-notes-medical"></i> Additional notes</label>
+                    <textarea name="notes" rows="3" placeholder="Any other notes..."></textarea>
                 </div>
 
                 <div class="form-actions">
                     <label class="checkbox-label">
                         <input type="checkbox" name="create_prescription" value="1">
-                        <i class="fas fa-prescription"></i> إنشاء وصفة طبية بعد الحفظ
+                        <i class="fas fa-prescription"></i> Create a prescription after saving
                     </label>
 
                     <div class="buttons">
                         <a href="<?php echo BASE_URL; ?>patient/views/<?php echo $patient->id; ?>" class="btn-cancel">
-                            إلغاء
+                            Cancel
                         </a>
                         <button type="submit" class="btn-submit">
-                            <i class="fas fa-save"></i> حفظ الزيارة
+                            <i class="fas fa-save"></i> Save visit
                         </button>
                     </div>
                 </div>

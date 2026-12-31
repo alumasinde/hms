@@ -1,10 +1,10 @@
 <!-- views/reports/prescriptions.php -->
 <div class="report-page-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1><i class="fas fa-prescription"></i> تقرير الوصفات الطبية</h1>
-            <p class="subtitle">عرض إحصائيات الوصفات الطبية حسب الأطباء والأقسام والفترات الزمنية</p>
+            <h1><i class="fas fa-prescription"></i> Prescriptions report</h1>
+            <p class="subtitle">Show prescription statistics by doctor, department and period</p>
         </div>
 
         <div class="header-actions">
@@ -13,41 +13,41 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
             <a href="<?php echo BASE_URL; ?>report" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- فلتر الفترة -->
+    <!-- Period filter -->
     <div class="filter-card">
         <form method="GET" class="filter-form">
             <div class="form-row">
                 <div class="form-group">
-                    <label><i class="fas fa-calendar-alt"></i> من تاريخ</label>
+                    <label><i class="fas fa-calendar-alt"></i> From date</label>
                     <input type="date" name="start_date" value="<?php echo $start_date ?? date('Y-m-d', strtotime('-30 days')); ?>">
                 </div>
                 <div class="form-group">
-                    <label><i class="fas fa-calendar-alt"></i> إلى تاريخ</label>
+                    <label><i class="fas fa-calendar-alt"></i> To date</label>
                     <input type="date" name="end_date" value="<?php echo $end_date ?? date('Y-m-d'); ?>">
                 </div>
                 <div class="form-group">
-                    <label><i class="fas fa-chart-line"></i> نوع التقرير</label>
+                    <label><i class="fas fa-chart-line"></i> Report type</label>
                     <select name="type">
-                        <option value="daily" <?php echo ($type ?? 'daily') == 'daily' ? 'selected' : ''; ?>>يومي</option>
-                        <option value="weekly" <?php echo ($type ?? '') == 'weekly' ? 'selected' : ''; ?>>أسبوعي</option>
-                        <option value="monthly" <?php echo ($type ?? '') == 'monthly' ? 'selected' : ''; ?>>شهري</option>
+                        <option value="daily" <?php echo ($type ?? 'daily') == 'daily' ? 'selected' : ''; ?>>Daily</option>
+                        <option value="weekly" <?php echo ($type ?? '') == 'weekly' ? 'selected' : ''; ?>>Weekly</option>
+                        <option value="monthly" <?php echo ($type ?? '') == 'monthly' ? 'selected' : ''; ?>>Monthly</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <button type="submit" class="btn-filter">
-                        <i class="fas fa-search"></i> عرض
+                        <i class="fas fa-search"></i> View
                     </button>
                 </div>
             </div>
         </form>
     </div>
 
-    <!-- بطاقات إحصائيات سريعة -->
+    <!-- Quick stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon blue">
@@ -55,7 +55,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $totalPrescriptions ?? 0; ?></h3>
-                <p>إجمالي الوصفات</p>
+                <p>Total prescriptions</p>
             </div>
         </div>
         <div class="stat-card">
@@ -64,7 +64,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $dispensedCount ?? 0; ?></h3>
-                <p>تم الصرف</p>
+                <p>Dispensed</p>
                 <small><?php echo $dispensedPercentage ?? 0; ?>%</small>
             </div>
         </div>
@@ -74,7 +74,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $pendingCount ?? 0; ?></h3>
-                <p>قيد الانتظار</p>
+                <p>Pending</p>
             </div>
         </div>
         <div class="stat-card">
@@ -83,17 +83,17 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $avgDaily ?? 0; ?></h3>
-                <p>متوسط يومي</p>
+                <p>Daily average</p>
             </div>
         </div>
     </div>
 
-    <!-- جدول الوصفات اليومية -->
+    <!-- Daily prescriptions table -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-chart-line"></i> الوصفات حسب التاريخ</h3>
+            <h3><i class="fas fa-chart-line"></i> Prescriptions by date</h3>
             <button onclick="window.print()" class="btn-print">
-                <i class="fas fa-print"></i> طباعة
+                <i class="fas fa-print"></i> Print
             </button>
         </div>
         <div class="card-body">
@@ -101,18 +101,18 @@
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>التاريخ</th>
-                            <th>عدد الوصفات</th>
-                            <th>تم الصرف</th>
-                            <th>قيد الانتظار</th>
-                            <th>نسبة الصرف</th>
+                            <th>Date</th>
+                            <th>Prescription count</th>
+                            <th>Dispensed</th>
+                            <th>Pending</th>
+                            <th>Dispensing rate</th>
                     </thead>
                     <tbody>
                         <?php if (empty($data)): ?>
                             <tr>
                                 <td colspan="5" class="empty-table">
                                     <i class="fas fa-chart-line"></i>
-                                    <p>لا توجد بيانات للفترة المحددة</p>
+                                    <p>No data for the selected period</p>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -154,11 +154,11 @@
         </div>
     </div>
 
-    <!-- توزيع الوصفات حسب الأطباء (اختياري) -->
+    <!-- Prescriptions by doctor (optional) -->
     <?php if (!empty($doctorsData)): ?>
         <div class="card">
             <div class="card-header">
-                <h3><i class="fas fa-user-md"></i> الوصفات حسب الأطباء</h3>
+                <h3><i class="fas fa-user-md"></i> Prescriptions by doctor</h3>
             </div>
             <div class="card-body">
                 <div class="doctors-grid">
@@ -169,7 +169,7 @@
                             </div>
                             <div class="doctor-info">
                                 <h4><?php echo htmlspecialchars($doctor->name); ?></h4>
-                                <p><?php echo $doctor->prescription_count; ?> وصفة</p>
+                                <p><?php echo $doctor->prescription_count; ?> prescriptions</p>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -180,7 +180,7 @@
 </div>
 
 <style>
-    /* تنسيقات إضافية */
+    /* Additional styles */
     .date-cell {
         display: flex;
         align-items: center;

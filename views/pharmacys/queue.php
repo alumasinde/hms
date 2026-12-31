@@ -1,19 +1,19 @@
 <!-- views/pharmacy/queue.php -->
 <div class="pharmacy-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div class="header-content">
-            <h1>طلبات الصرف</h1>
-            <p class="subtitle">إدارة ومتابعة عمليات الصرف والتسليم</p>
+            <h1>Dispensing requests</h1>
+            <p class="subtitle">Manage and track dispensing and delivery</p>
         </div>
         <div class="header-actions">
             <button class="btn-refresh" onclick="location.reload()">
-                <i class="fas fa-sync-alt"></i> تحديث
+                <i class="fas fa-sync-alt"></i> Update
             </button>
         </div>
     </div>
 
-    <!-- إحصائيات سريعة -->
+    <!-- Quick stats -->
     <div class="stats-wrapper">
         <div class="stat-card">
             <div class="stat-icon blue">
@@ -21,7 +21,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value"><?php echo $pendingPrescriptions ?? 0; ?></span>
-                <span class="stat-label">طلبات الانتظار</span>
+                <span class="stat-label">Pending requests</span>
             </div>
         </div>
 
@@ -31,7 +31,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value"><?php echo $stats['high_priority'] ?? 0; ?></span>
-                <span class="stat-label">أولوية عالية</span>
+                <span class="stat-label">High priority</span>
             </div>
         </div>
 
@@ -41,30 +41,30 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value"><?php echo $todayPrescriptions ?? 0; ?></span>
-                <span class="stat-label">صرف اليوم</span>
+                <span class="stat-label">Dispensed today</span>
             </div>
         </div>
     </div>
 
-    <!-- فلاتر البحث -->
+    <!-- Search filters -->
     <div class="filters-section">
         <div class="search-box">
             <i class="fas fa-search"></i>
-            <input type="text" id="searchInput" placeholder="بحث عن مريض أو طبيب...">
+            <input type="text" id="searchInput" placeholder="Search patient or doctor...">
         </div>
         <div class="filter-tabs">
-            <button class="filter-btn active" data-filter="all">الكل</button>
-            <button class="filter-btn" data-filter="high">أولوية عالية</button>
-            <button class="filter-btn" data-filter="normal">عادية</button>
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="high">High priority</button>
+            <button class="filter-btn" data-filter="normal">Normal</button>
         </div>
     </div>
 
-    <!-- قائمة طلبات الصرف -->
+    <!-- Dispensing requests -->
     <div class="requests-grid">
         <?php if (empty($prescriptions)): ?>
             <div class="empty-state">
                 <i class="fas fa-inbox fa-3x"></i>
-                <p>لا توجد طلبات صرف حالياً</p>
+                <p>No dispensing requests right now</p>
             </div>
         <?php else: ?>
             <?php foreach ($prescriptions as $index => $p): ?>
@@ -74,7 +74,7 @@
                         <div class="request-badge">
                             <span class="badge-id">#<?php echo str_pad($p->id, 4, '0', STR_PAD_LEFT); ?></span>
                             <?php if (isset($p->priority) && $p->priority == 'high'): ?>
-                                <span class="badge-priority">أولوية عالية</span>
+                                <span class="badge-priority">High priority</span>
                             <?php endif; ?>
                         </div>
                         <span class="request-time">
@@ -87,21 +87,21 @@
                             <i class="fas fa-user-circle fa-2x"></i>
                             <div class="info-details">
                                 <h4><?php echo htmlspecialchars($p->patient_name); ?></h4>
-                                <p>د. <?php echo htmlspecialchars($p->doctor_name); ?></p>
+                                <p>Dr. <?php echo htmlspecialchars($p->doctor_name); ?></p>
                             </div>
                         </div>
 
                         <div class="request-details">
                             <div class="detail-item">
-                                <span class="detail-label">القسم</span>
-                                <span class="detail-value">الطوارئ</span>
+                                <span class="detail-label">Department</span>
+                                <span class="detail-value">Emergency</span>
                             </div>
                             <div class="detail-item">
-                                <span class="detail-label">التصنيف</span>
-                                <span class="detail-value">عام</span>
+                                <span class="detail-label">Category</span>
+                                <span class="detail-value">General</span>
                             </div>
                             <div class="detail-item">
-                                <span class="detail-label">الكمية</span>
+                                <span class="detail-label">Quantity</span>
                                 <span class="detail-value"><?php echo $p->items_count ?? 1; ?></span>
                             </div>
                         </div>
@@ -110,20 +110,20 @@
                     <div class="card-footer">
                         <div class="action-buttons">
                             <a href="<?php echo BASE_URL; ?>prescription/views/<?php echo $p->id; ?>" class="btn-view">
-                                <i class="fas fa-eye"></i> عرض
+                                <i class="fas fa-eye"></i> View
                             </a>
                             <button onclick="dispensePrescription(<?php echo $p->id; ?>)" class="btn-dispense">
-                                <i class="fas fa-check"></i> صرف
+                                <i class="fas fa-check"></i> Dispense
                             </button>
                         </div>
                         <div class="quick-actions">
-                            <button class="quick-btn" title="تعديل الإجراءات" onclick="quickAction('edit_actions', <?php echo $p->id; ?>)">
+                            <button class="quick-btn" title="Edit actions" onclick="quickAction('edit_actions', <?php echo $p->id; ?>)">
                                 <i class="fas fa-tasks"></i>
                             </button>
-                            <button class="quick-btn" title="تعديل الإنجاز" onclick="quickAction('edit_achievement', <?php echo $p->id; ?>)">
+                            <button class="quick-btn" title="Edit achievement" onclick="quickAction('edit_achievement', <?php echo $p->id; ?>)">
                                 <i class="fas fa-check-double"></i>
                             </button>
-                            <button class="quick-btn" title="تعديل الإنتاج" onclick="quickAction('edit_production', <?php echo $p->id; ?>)">
+                            <button class="quick-btn" title="Edit production" onclick="quickAction('edit_production', <?php echo $p->id; ?>)">
                                 <i class="fas fa-chart-line"></i>
                             </button>
                         </div>
@@ -133,30 +133,30 @@
         <?php endif; ?>
     </div>
 
-    <!-- أسئلة الرقابة -->
+    <!-- Audit questions -->
     <div class="control-section">
-        <h3><i class="fas fa-sliders-h"></i> أسئلة الرقابة</h3>
+        <h3><i class="fas fa-sliders-h"></i> Audit questions</h3>
         <div class="control-grid">
             <a href="<?php echo BASE_URL; ?>control/updateEditor" class="control-item">
-                <i class="fas fa-sync-alt"></i> تحديث المحرر
+                <i class="fas fa-sync-alt"></i> Update editor
             </a>
             <a href="<?php echo BASE_URL; ?>control/editEditor" class="control-item">
-                <i class="fas fa-edit"></i> تعديل المحرر
+                <i class="fas fa-edit"></i> Edit editor
             </a>
             <a href="<?php echo BASE_URL; ?>control/changeActivity" class="control-item">
-                <i class="fas fa-toggle-on"></i> تغيير النشاط
+                <i class="fas fa-toggle-on"></i> Change status
             </a>
             <a href="<?php echo BASE_URL; ?>control/editSignature" class="control-item">
-                <i class="fas fa-signature"></i> تعديل التوقيع
+                <i class="fas fa-signature"></i> Edit signature
             </a>
             <a href="<?php echo BASE_URL; ?>control/editActions" class="control-item">
-                <i class="fas fa-tasks"></i> تعديل الإجراءات
+                <i class="fas fa-tasks"></i> Edit actions
             </a>
             <a href="<?php echo BASE_URL; ?>control/editAchievement" class="control-item">
-                <i class="fas fa-check-double"></i> تعديل الإنجاز
+                <i class="fas fa-check-double"></i> Edit achievement
             </a>
             <a href="<?php echo BASE_URL; ?>control/editProduction" class="control-item">
-                <i class="fas fa-chart-line"></i> تعديل الإنتاج
+                <i class="fas fa-chart-line"></i> Edit production
             </a>
         </div>
     </div>
@@ -164,9 +164,9 @@
 
 <!-- JavaScript -->
 <script>
-    // تحديث دالة الصرف
+    // Update the dispense function
     function dispensePrescription(id) {
-        if (confirm('هل أنت متأكد من صرف هذه الوصفة؟')) {
+        if (confirm('Are you sure you want to dispense this prescription?')) {
             showLoading();
 
             fetch('<?php echo BASE_URL; ?>pharmacy/dispense/' + id, {
@@ -180,16 +180,16 @@
                 .then(data => {
                     hideLoading();
                     if (data.success) {
-                        showNotification('تم الصرف بنجاح', 'success');
+                        showNotification('Dispensed successfully', 'success');
                         document.getElementById('request-' + id).remove();
                     } else {
-                        showNotification('خطأ: ' + data.error, 'error');
+                        showNotification('Error: ' + data.error, 'error');
                     }
                 });
         }
     }
 
-    // دوال التحكم السريع
+    // Quick control functions
     function quickAction(action, id) {
         showLoading();
 
@@ -210,12 +210,12 @@
                 if (data.success) {
                     showNotification(data.message, 'success');
                 } else {
-                    showNotification('حدث خطأ', 'error');
+                    showNotification('An error occurred', 'error');
                 }
             });
     }
 
-    // فلترة الطلبات
+    // Filter requests
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -236,7 +236,7 @@
         });
     });
 
-    // البحث المباشر
+    // Live search
     document.getElementById('searchInput')?.addEventListener('keyup', function() {
         const searchTerm = this.value.toLowerCase();
         const cards = document.querySelectorAll('.request-card');
@@ -249,7 +249,7 @@
 </script>
 
 <style>
-    /* ===== التصميم المحسن ===== */
+    /* ===== Enhanced styles ===== */
     .pharmacy-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -258,7 +258,7 @@
         background: #f8f9fa;
     }
 
-    /* رأس الصفحة */
+    /* Page header */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -299,7 +299,7 @@
         color: #0066cc;
     }
 
-    /* بطاقات الإحصائيات */
+    /* Stats cards */
     .stats-wrapper {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -368,7 +368,7 @@
         font-size: 14px;
     }
 
-    /* قسم الفلاتر */
+    /* Filters section */
     .filters-section {
         display: flex;
         justify-content: space-between;
@@ -386,7 +386,7 @@
 
     .search-box i {
         position: absolute;
-        right: 12px;
+        left: 12px;
         top: 50%;
         transform: translateY(-50%);
         color: #999;
@@ -432,7 +432,7 @@
         background: #f8f9fa;
     }
 
-    /* شبكة الطلبات */
+    /* Requests grid */
     .requests-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
@@ -446,7 +446,7 @@
         overflow: hidden;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         transition: all 0.3s;
-        border-right: 4px solid transparent;
+        border-left: 4px solid transparent;
     }
 
     .request-card:hover {
@@ -455,7 +455,7 @@
     }
 
     .request-card.high-priority {
-        border-right-color: #dc3545;
+        border-left-color: #dc3545;
     }
 
     .card-header {
@@ -621,7 +621,7 @@
         color: white;
     }
 
-    /* قسم التحكم */
+    /* Control section */
     .control-section {
         margin-top: 40px;
     }
@@ -666,7 +666,7 @@
         font-size: 16px;
     }
 
-    /* حالة فارغة */
+    /* Empty state */
     .empty-state {
         text-align: center;
         padding: 60px 20px;
@@ -685,7 +685,7 @@
         font-size: 16px;
     }
 
-    /* صنع مع Emergent */
+    /* Made with Emergent */
     .made-with {
         text-align: center;
         color: #999;
@@ -695,7 +695,7 @@
         border-top: 1px solid #dee2e6;
     }
 
-    /* تحسينات للشاشات الصغيرة */
+    /* Small-screen improvements */
     @media (max-width: 768px) {
         .pharmacy-container {
             padding: 15px;

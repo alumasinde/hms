@@ -22,6 +22,7 @@ body {
     background: #2c3e50;
     color: #fff;
     position: fixed;
+    left: 0;
     height: 100vh;
     overflow-y: auto;
 }
@@ -48,18 +49,18 @@ body {
 
 .sidebar-nav li a:hover {
     background: #34495e;
-    padding-right: 25px;
+    padding-left: 25px;
 }
 
 .sidebar-nav li a i {
     width: 25px;
-    margin-left: 10px;
+    margin-right: 10px;
 }
 
 /* Main Content */
 .main-content {
     flex: 1;
-    margin-right: 250px;
+    margin-left: 250px;
     padding: 20px;
 }
 
@@ -168,7 +169,7 @@ body {
 .table th,
 .table td {
     padding: 12px;
-    text-align: right;
+    text-align: left;
     border-bottom: 1px solid #eee;
 }
 
@@ -335,7 +336,7 @@ body {
 
 .close {
     position: absolute;
-    left: 20px;
+    right: 20px;
     top: 20px;
     font-size: 24px;
     cursor: pointer;
@@ -350,7 +351,7 @@ body {
     }
 
     .main-content {
-        margin-right: 0;
+        margin-left: 0;
     }
 
     .wrapper {
@@ -362,7 +363,7 @@ body {
     }
 }
 
-/* ===== شارات فصائل الدم ===== */
+/* ===== Blood type badges ===== */
 .badge-danger {
     background: #dc3545;
     color: white;

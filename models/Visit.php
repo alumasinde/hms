@@ -6,24 +6,57 @@ class Visit extends Model
     protected $table = 'visits';
 
     /**
-     * إنشاء زيارة جديدة
+     * Create a new visit
      */
     public function create($data)
     {
         $sql = "INSERT INTO {$this->table} 
-                (patient_id, doctor_id, complaint, diagnosis, notes, status, visit_date) 
+                (patient_id, doctor_id, department_id, visit_type, complaint, diagnosis, notes, status, visit_date) 
                 VALUES 
-                (:patient_id, :doctor_id, :complaint, :diagnosis, :notes, :status, :visit_date)";
+                (:patient_id, :doctor_id, :department_id, :visit_type, :complaint, :diagnosis, :notes, :status, :visit_date)";
 
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([
+            'patient_id' => $data['patient_id'],
+            'doctor_id' => $data['doctor_id'],
+            'department_id' => $data['department_id'] ?? null,
+            'visit_type' => $data['visit_type'] ?? 'opd',
+            'complaint' => $data['complaint'] ?? '',
+            'diagnosis' => $data['diagnosis'] ?? '',
+            'notes' => $data['notes'] ?? '',
+            'status' => $data['status'] ?? 'waiting',
+            'visit_date' => $data['visit_date'] ?? date('Y-m-d H:i:s')
+        ]);
+    }
+
+    /**
+     * Save triage vitals recorded by the nurse
+     */
+    public function saveTriage($id, $data)
+    {
+        $sql = "UPDATE {$this->table} SET
+                    triage_category = :triage_category,
+                    triage_by = :triage_by,
+                    triage_at = :triage_at,
+                    temperature_c = :temperature_c,
+                    bp_systolic = :bp_systolic,
+                    bp_diastolic = :bp_diastolic,
+                    pulse_bpm = :pulse_bpm,
+                    resp_rate = :resp_rate,
+                    spo2 = :spo2,
+                    weight_kg = :weight_kg,
+                    height_cm = :height_cm
+                WHERE id = :id";
+        $data['id'] = $id;
         $stmt = $this->pdo->prepare($sql);
         return $stmt->execute($data);
     }
 
     /**
-     * جلب زيارة مع تفاصيلها
+     * Fetch a visit with its details
      */
     /**
-     * جلب الزيارات مع تفاصيل المريض والطبيب
+     * Fetch visits with patient and doctor details
      */
     public function getWithDetails($id)
     {
@@ -42,7 +75,7 @@ class Visit extends Model
     }
 
     /**
-     * جلب زيارات مريض معين
+     * Fetch visits for a given patient
      */
     public function getByPatient($patientId)
     {
@@ -62,7 +95,7 @@ class Visit extends Model
         }
     }
     /**
-     * تحديث حالة الزيارة
+     * Update a visit status
      */
     public function updateStatus($id, $status)
     {
@@ -71,7 +104,7 @@ class Visit extends Model
     }
 
     /**
-     * جلب زيارات اليوم
+     * Fetch today's visits
      */
     public function getTodayVisits()
     {
@@ -87,7 +120,7 @@ class Visit extends Model
     }
 
     /**
-     * جلب زيارات طبيب معين
+     * Fetch visits for a given doctor
      */
     public function getByDoctor($doctorId, $limit = 20)
     {

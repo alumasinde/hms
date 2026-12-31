@@ -1,10 +1,10 @@
 <!-- views/medicine/create.php -->
 <div class="medicine-create-container">
-    <!-- رأس الصفحة -->
+    <!-- Page header -->
     <div class="page-header">
         <div>
-            <h1>إضافة دواء جديد</h1>
-            <p class="subtitle">إدخال بيانات دواء أو مستلزم طبي جديد في النظام</p>
+            <h1>Add new medicine</h1>
+            <p class="subtitle">Enter a new medicine or medical supply into the system</p>
         </div>
 
         <div class="header-actions">
@@ -14,20 +14,20 @@
             </div>
 
             <a href="<?php echo BASE_URL; ?>medicine/list" class="btn-back">
-                <i class="fas fa-arrow-right"></i> عودة
+                <i class="fas fa-arrow-right"></i> Back
             </a>
         </div>
     </div>
 
-    <!-- بطاقات إحصائيات سريعة -->
+    <!-- Quick stats cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon blue">
                 <i class="fas fa-pills"></i>
             </div>
             <div class="stat-details">
-                <h3>دواء جديد</h3>
-                <p>سيتم إضافته للمخزون</p>
+                <h3>New medicine</h3>
+                <p>will be added to stock</p>
             </div>
         </div>
 
@@ -37,7 +37,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $totalMedicines ?? 0; ?></h3>
-                <p>إجمالي الأدوية</p>
+                <p>Total medicines</p>
             </div>
         </div>
 
@@ -47,7 +47,7 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo $lowStockCount ?? 0; ?></h3>
-                <p>أدوية منخفضة</p>
+                <p>Low-stock medicines</p>
             </div>
         </div>
 
@@ -57,16 +57,16 @@
             </div>
             <div class="stat-details">
                 <h3><?php echo date('Y-m-d'); ?></h3>
-                <p>تاريخ الإضافة</p>
+                <p>Date added</p>
             </div>
         </div>
     </div>
 
-    <!-- نموذج إضافة الدواء -->
+    <!-- Add medicine form -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fas fa-capsules"></i> بيانات الدواء</h3>
-            <span class="required-badge">* الحقول الإلزامية</span>
+            <h3><i class="fas fa-capsules"></i> Medicine data</h3>
+            <span class="required-badge">* Required fields</span>
         </div>
         <div class="card-body">
             <?php if (Session::hasFlash('error')): ?>
@@ -90,11 +90,11 @@
                     <div class="form-group">
                         <label for="name">
                             <i class="fas fa-capsules"></i>
-                            اسم الدواء
+                            Medicine name
                             <span class="required">*</span>
                         </label>
                         <input type="text" id="name" name="name"
-                            placeholder="أدخل اسم الدواء (مثال: باراسيتامول)"
+                            placeholder="Enter the medicine name (e.g., Paracetamol)"
                             value="<?php echo htmlspecialchars($_POST['name'] ?? ''); ?>"
                             required autofocus>
                     </div>
@@ -103,34 +103,34 @@
                 <div class="form-group">
                     <label for="description">
                         <i class="fas fa-align-left"></i>
-                        الوصف
+                        Description
                     </label>
                     <textarea id="description" name="description" rows="4"
-                        placeholder="أدخل وصفاً تفصيلياً للدواء (الاستخدامات، التحذيرات، ...)"><?php echo htmlspecialchars($_POST['description'] ?? ''); ?></textarea>
-                    <small class="form-hint">معلومات إضافية عن الدواء (اختياري)</small>
+                        placeholder="Enter a detailed description of the medicine (uses, warnings, ...)"><?php echo htmlspecialchars($_POST['description'] ?? ''); ?></textarea>
+                    <small class="form-hint">Additional medicine info (optional)</small>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
                         <label for="min_quantity">
                             <i class="fas fa-chart-line"></i>
-                            الحد الأدنى للمخزون
+                            Minimum stock level
                         </label>
                         <input type="number" id="min_quantity" name="min_quantity"
                             value="<?php echo $_POST['min_quantity'] ?? 10; ?>"
                             min="1" class="quantity-input">
-                        <small class="form-hint">عند وصول المخزون لهذا الرقم سيظهر تنبيه "منخفض"</small>
+                        <small class="form-hint">An alert appears when stock reaches this level "Low"</small>
                     </div>
 
                     <div class="form-group">
                         <label for="critical_quantity">
                             <i class="fas fa-exclamation-triangle"></i>
-                            الحد الحرج
+                            Critical level
                         </label>
                         <input type="number" id="critical_quantity" name="critical_quantity"
                             value="<?php echo $_POST['critical_quantity'] ?? 5; ?>"
                             min="1" class="quantity-input">
-                        <small class="form-hint">عند وصول المخزون لهذا الرقم سيظهر تنبيه "حرج"</small>
+                        <small class="form-hint">An alert appears when stock reaches this level "Critical"</small>
                     </div>
                 </div>
 
@@ -139,70 +139,70 @@
                         <i class="fas fa-lightbulb"></i>
                     </div>
                     <div class="info-text">
-                        <strong>نصيحة:</strong> تأكد من إدخال الحد الأدنى والحد الحرج بشكل صحيح.
-                        الحد الحرج يجب أن يكون أقل من الحد الأدنى.
+                        <strong>Tip:</strong> Make sure the minimum and critical levels are entered correctly.
+                        Critical level must be lower than the minimum level.
                     </div>
                 </div>
 
                 <div class="form-actions">
                     <button type="submit" class="btn-submit">
-                        <i class="fas fa-save"></i> حفظ الدواء
+                        <i class="fas fa-save"></i> Save medicine
                     </button>
                     <a href="<?php echo BASE_URL; ?>medicine/list" class="btn-cancel">
-                        <i class="fas fa-times"></i> إلغاء
+                        <i class="fas fa-times"></i> Cancel
                     </a>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- معلومات إضافية -->
+    <!-- Additional information -->
     <div class="info-card">
         <div class="info-icon">
             <i class="fas fa-info-circle"></i>
         </div>
         <div class="info-content">
-            <h4>معلومات مهمة</h4>
-            <p>• يمكنك إضافة المخزون الأولي بعد إنشاء الدواء<br>
-                • الحد الأدنى: الكمية التي تنبهك لاحتياج إعادة التخزين<br>
-                • الحد الحرج: الكمية التي تتطلب تدخلاً عاجلاً لإعادة التخزين</p>
+            <h4>Important information</h4>
+            <p>• You can add initial stock after creating the medicine<br>
+                • Minimum level: the quantity that triggers a restock alert<br>
+                • Critical level: the quantity that needs urgent restocking</p>
         </div>
     </div>
 </div>
 
 <script>
-    // التحقق من صحة المدخلات
+    // Validate inputs
     document.querySelector('.medicine-form').addEventListener('submit', function(e) {
         const minQuantity = parseInt(document.getElementById('min_quantity').value);
         const criticalQuantity = parseInt(document.getElementById('critical_quantity').value);
 
         if (criticalQuantity >= minQuantity) {
             e.preventDefault();
-            alert('⚠️ الحد الحرج يجب أن يكون أقل من الحد الأدنى للمخزون');
+            alert('Critical level must be lower than the minimum stock level');
             return false;
         }
 
         const name = document.getElementById('name').value.trim();
         if (name === '') {
             e.preventDefault();
-            alert('⚠️ اسم الدواء مطلوب');
+            alert('Medicine name is required');
             return false;
         }
 
         return true;
     });
 
-    // تحسين تجربة المستخدم
+    // UX improvements
     document.getElementById('critical_quantity').addEventListener('change', function() {
         const min = document.getElementById('min_quantity').value;
         if (this.value >= min) {
-            alert('⚠️ تنبيه: الحد الحرج يجب أن يكون أقل من الحد الأدنى (' + min + ')');
+            alert('Note: critical level must be lower than the minimum level (' + min + ')');
         }
     });
 </script>
 
 <style>
-    /* ===== التصميم العام ===== */
+    /* ===== General styles ===== */
     .medicine-create-container {
         max-width: 1400px;
         margin: 0 auto;
@@ -211,7 +211,7 @@
         background: #f8f9fa;
     }
 
-    /* ===== رأس الصفحة ===== */
+    /* ===== Page header ===== */
     .page-header {
         display: flex;
         justify-content: space-between;
@@ -273,7 +273,7 @@
         transform: translateY(-2px);
     }
 
-    /* ===== بطاقات الإحصائيات ===== */
+    /* ===== Stats cards ===== */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -343,7 +343,7 @@
         font-size: 14px;
     }
 
-    /* ===== البطاقة الرئيسية ===== */
+    /* ===== Main card ===== */
     .card {
         background: white;
         border-radius: 12px;
@@ -390,7 +390,7 @@
         padding: 25px;
     }
 
-    /* ===== النموذج ===== */
+    /* ===== Form ===== */
     .medicine-form {
         max-width: 800px;
         margin: 0 auto;
@@ -457,7 +457,7 @@
         margin-top: 5px;
     }
 
-    /* ===== معلومات إضافية داخل النموذج ===== */
+    /* ===== Additional info in the form ===== */
     .form-info {
         background: #e3f2fd;
         border-radius: 8px;
@@ -493,7 +493,7 @@
         color: #1e2b37;
     }
 
-    /* ===== أزرار الإجراءات ===== */
+    /* ===== Action buttons ===== */
     .form-actions {
         display: flex;
         gap: 15px;
@@ -543,7 +543,7 @@
         color: #1e2b37;
     }
 
-    /* ===== التنبيهات ===== */
+    /* ===== Alerts ===== */
     .alert {
         padding: 15px 20px;
         border-radius: 8px;
@@ -555,13 +555,13 @@
 
     .alert-error {
         background: #fee9ed;
-        border-right: 4px solid #dc3545;
+        border-left: 4px solid #dc3545;
         color: #b71c3a;
     }
 
     .alert-success {
         background: #e8f5e9;
-        border-right: 4px solid #2e7d32;
+        border-left: 4px solid #2e7d32;
         color: #1e5a1f;
     }
 
@@ -569,7 +569,7 @@
         font-size: 20px;
     }
 
-    /* ===== بطاقة معلومات ===== */
+    /* ===== Info card ===== */
     .info-card {
         background: linear-gradient(135deg, #e3f2fd 0%, #bbdef5 100%);
         border-radius: 12px;
@@ -608,7 +608,7 @@
         line-height: 1.6;
     }
 
-    /* ===== تصميم متجاوب ===== */
+    /* ===== Responsive design ===== */
     @media (max-width: 768px) {
         .medicine-create-container {
             padding: 15px;

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>403 - غير مصرح بالوصول</title>
+    <title>403 - Access Denied</title>
     <style>
         * {
             margin: 0;
@@ -104,13 +104,13 @@
         <div class="error-icon">
             <i class="fas fa-lock"></i>
         </div>
-        <h2 class="error-message">غير مصرح بالوصول</h2>
+        <h2 class="error-message">Access Denied</h2>
         <p class="error-description">
-            <?php echo isset($message) ? htmlspecialchars($message) : 'ليس لديك الصلاحية الكافية للوصول إلى هذه الصفحة.'; ?>
+            <?php echo isset($message) ? htmlspecialchars($message) : 'You do not have sufficient permission to access this page.'; ?>
         </p>
         <div class="buttons">
-            <a href="javascript:history.back()" class="btn-back">العودة للخلف</a>
-            <a href="<?php echo BASE_URL; ?>dashboard" class="btn-home">الذهاب للرئيسية</a>
+            <a href="javascript:history.back()" class="btn-back">Go Back</a>
+            <a href="<?php echo BASE_URL; ?>dashboard" class="btn-home">Go to Dashboard</a>
         </div>
     </div>
 
