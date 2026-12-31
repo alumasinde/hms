@@ -1,3 +1,75 @@
+<?php
+// views/layouts/sidebar.php - grouped, collapsible navigation
+
+$currentRoute = trim($_GET['url'] ?? 'dashboard', '/');
+
+if (!function_exists('navIsActive')) {
+    function navIsActive($current, $url)
+    {
+        return $current === $url || strpos($current, rtrim($url, '/') . '/') === 0;
+    }
+
+    function navCanSee($perms)
+    {
+        foreach ((array)$perms as $p) {
+            if (Auth::can($p)) return true;
+        }
+        return false;
+    }
+}
+
+$navGroups = [
+    [
+        'label' => 'Patients & OPD',
+        'icon'  => 'fa-hospital-user',
+        'links' => [
+            ['perm' => ['view_patient_history', 'create_patient'], 'url' => 'patient/list',     'icon' => 'fa-users',           'label' => 'Patients'],
+            ['perm' => 'manage_queue',                           'url' => 'queue/board',      'icon' => 'fa-stream',          'label' => 'OPD Queue'],
+            ['perm' => 'manage_appointments',                    'url' => 'appointment/list', 'icon' => 'fa-calendar-plus',   'label' => 'Appointments'],
+            ['perm' => ['view_patient_history', 'create_visit'], 'url' => 'visit/list',       'icon' => 'fa-calendar-check',  'label' => 'Visit Log'],
+            ['perm' => ['manage_referrals', 'view_patient_history'], 'url' => 'referral/list','icon' => 'fa-exchange-alt',    'label' => 'Referrals'],
+        ],
+    ],
+    [
+        'label' => 'Clinical Services',
+        'icon'  => 'fa-briefcase-medical',
+        'links' => [
+            ['perm' => 'manage_lab',          'url' => 'lab/list',            'icon' => 'fa-flask',        'label' => 'Laboratory'],
+            ['perm' => 'create_prescription', 'url' => 'prescription/create', 'icon' => 'fa-prescription', 'label' => 'New Prescription'],
+            ['perm' => 'view_prescription',   'url' => 'prescription/list',   'icon' => 'fa-list',         'label' => 'Prescriptions'],
+        ],
+    ],
+    [
+        'label' => 'Pharmacy',
+        'icon'  => 'fa-pills',
+        'links' => [
+            ['perm' => 'dispense_medication',                     'url' => 'pharmacy/queue', 'icon' => 'fa-clock',                 'label' => 'Dispensing Queue'],
+            ['perm' => 'manage_medicines',                        'url' => 'medicine/list',  'icon' => 'fa-pills',                 'label' => 'Medicines'],
+            ['perm' => ['manage_medicines', 'manage_inventory'],  'url' => 'medicine/alerts','icon' => 'fa-exclamation-triangle',  'label' => 'Stock Alerts'],
+        ],
+    ],
+    [
+        'label' => 'Finance',
+        'icon'  => 'fa-wallet',
+        'links' => [
+            ['perm' => 'manage_billing',   'url' => 'billing/list',     'icon' => 'fa-file-invoice-dollar', 'label' => 'Billing'],
+            ['perm' => 'manage_insurance', 'url' => 'insurance/claims', 'icon' => 'fa-shield-alt',          'label' => 'Insurance & Claims'],
+        ],
+    ],
+    [
+        'label' => 'Settings',
+        'icon'  => 'fa-cogs',
+        'links' => [
+            ['perm' => 'manage_users',     'url' => 'control/staff',       'icon' => 'fa-users-cog',   'label' => 'Staff & accounts'],
+            ['perm' => 'manage_users',     'url' => 'control/roles',       'icon' => 'fa-user-tag',    'label' => 'Roles & permissions'],
+            ['perm' => 'manage_users',     'url' => 'control/activityLog', 'icon' => 'fa-history',     'label' => 'Activity log'],
+            ['perm' => 'manage_settings',  'url' => 'billing/services',    'icon' => 'fa-list-alt',    'label' => 'Service price list'],
+            ['perm' => 'manage_insurance', 'url' => 'insurance/insurers',  'icon' => 'fa-hospital-alt','label' => 'Insurers'],
+        ],
+    ],
+];
+?>
+
 <aside class="sidebar">
     <div class="sidebar-header">
         <h3><?php echo APP_NAME; ?></h3>
@@ -10,129 +82,44 @@
     <nav class="sidebar-nav">
         <ul>
             <li>
-                <a href="<?php echo BASE_URL; ?>dashboard">
+                <a href="<?php echo BASE_URL; ?>dashboard" class="<?php echo navIsActive($currentRoute, 'dashboard') ? 'active' : ''; ?>">
                     <i class="fas fa-home"></i>
                     <span>Dashboard</span>
                 </a>
             </li>
 
-            <?php if (Auth::can('view_patient_history') || Auth::can('create_patient')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>patient/list">
-                        <i class="fas fa-users"></i>
-                        <span>Patients</span>
-                    </a>
-                </li>
-            <?php endif; ?>
+            <?php foreach ($navGroups as $gi => $group):
+                $visible = array_values(array_filter($group['links'], fn($l) => navCanSee($l['perm'])));
+                if (empty($visible)) continue;
 
-            <?php if (Auth::can('create_prescription')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>prescription/create">
-                        <i class="fas fa-prescription"></i>
-                        <span>New Prescription</span>
-                    </a>
+                // expand the group containing the current page
+                $containsActive = false;
+                foreach ($visible as $l) {
+                    if (navIsActive($currentRoute, $l['url'])) { $containsActive = true; break; }
+                }
+            ?>
+                <li class="nav-group<?php echo $containsActive ? ' open' : ''; ?>" data-group="<?php echo $gi; ?>">
+                    <button type="button" class="nav-group-toggle">
+                        <i class="fas <?php echo $group['icon']; ?>"></i>
+                        <span><?php echo $group['label']; ?></span>
+                        <i class="fas fa-chevron-down nav-chev"></i>
+                    </button>
+                    <ul class="nav-sub">
+                        <?php foreach ($visible as $l): ?>
+                            <li>
+                                <a href="<?php echo BASE_URL . $l['url']; ?>" class="<?php echo navIsActive($currentRoute, $l['url']) ? 'active' : ''; ?>">
+                                    <i class="fas <?php echo $l['icon']; ?>"></i>
+                                    <span><?php echo $l['label']; ?></span>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
                 </li>
-            <?php endif; ?>
-
-            <?php if (Auth::can('view_prescription')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>prescription/list">
-                        <i class="fas fa-list"></i>
-                        <span>Prescriptions</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-
-            <?php if (Auth::can('view_patient_history') || Auth::can('create_visit')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>visit/list">
-                        <i class="fas fa-calendar-check"></i>
-                        <span>Visit Log</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-
-            <?php if (Auth::can('manage_queue')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>queue/board">
-                        <i class="fas fa-stream"></i>
-                        <span>OPD Queue</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-            <?php if (Auth::can('manage_appointments')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>appointment/list">
-                        <i class="fas fa-calendar-plus"></i>
-                        <span>Appointments</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-
-            <?php if (Auth::can('manage_lab')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>lab/list">
-                        <i class="fas fa-flask"></i>
-                        <span>Laboratory</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-
-            <?php if (Auth::can('manage_billing')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>billing/list">
-                        <i class="fas fa-file-invoice-dollar"></i>
-                        <span>Billing</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-            <?php if (Auth::can('manage_insurance')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>insurance/claims">
-                        <i class="fas fa-shield-alt"></i>
-                        <span>Insurance</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-
-            <?php if (Auth::can('manage_referrals') || Auth::can('view_patient_history')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>referral/list">
-                        <i class="fas fa-exchange-alt"></i>
-                        <span>Referrals</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-
-            <?php if (Auth::can('manage_medicines')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>medicine/list">
-                        <i class="fas fa-pills"></i>
-                        <span>Medicines</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-            <?php if (Auth::can('dispense_medication')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>pharmacy/queue">
-                        <i class="fas fa-clock"></i>
-                        <span>Pharmacy Queue</span>
-                    </a>
-                </li>
-            <?php endif; ?>
-
-            <?php if (Auth::can('manage_medicines') || Auth::can('manage_inventory')): ?>
-                <li>
-                    <a href="<?php echo BASE_URL; ?>medicine/alerts">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        <span>Alerts</span>
-                    </a>
-                </li>
-            <?php endif; ?>
+            <?php endforeach; ?>
 
             <?php if (Auth::can('view_reports')): ?>
                 <li>
-                    <a href="<?php echo BASE_URL; ?>report">
+                    <a href="<?php echo BASE_URL; ?>report" class="<?php echo navIsActive($currentRoute, 'report') ? 'active' : ''; ?>">
                         <i class="fas fa-chart-bar"></i>
                         <span>Reports</span>
                     </a>
@@ -148,5 +135,29 @@
         </ul>
     </nav>
 </aside>
+
+<script>
+(function () {
+    var KEY = 'hms_nav_groups';
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+
+    document.querySelectorAll('.nav-group').forEach(function (g) {
+        var id = g.getAttribute('data-group');
+        var btn = g.querySelector('.nav-group-toggle');
+
+        // restore saved collapse state unless this group holds the active page
+        if (!g.classList.contains('open') && saved[id] === true) {
+            g.classList.add('open');
+        }
+
+        btn.addEventListener('click', function () {
+            g.classList.toggle('open');
+            saved[id] = g.classList.contains('open');
+            try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+        });
+    });
+})();
+</script>
 
 <main class="main-content">

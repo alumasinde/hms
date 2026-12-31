@@ -4,8 +4,8 @@
     <!-- Dashboard header -->
     <div class="dashboards-header">
         <div>
-            <h1>Smart Dashboard</h1>
-            <p class="subtitle">Track high-priority reports, requests and evaluations</p>
+            <h1>Dashboard</h1>
+            <p class="subtitle"><?php echo htmlspecialchars($facilityName ?: 'Your facility'); ?> &middot; <?php echo date('l, j F Y'); ?></p>
         </div>
 
         <div class="header-date">
@@ -206,30 +206,32 @@
             </div>
         </div>
         <?php endif; ?>
-        <?php if (Auth::can('manage_users') || Auth::can('manage_settings') || Auth::can('manage_insurance')): ?>
+        <?php
+        $quickActions = [
+            ['perm' => 'create_patient',      'url' => 'patient/create',    'icon' => 'fa-user-plus',       'label' => 'Register patient'],
+            ['perm' => 'manage_appointments', 'url' => 'appointment/create','icon' => 'fa-calendar-plus',   'label' => 'Book appointment'],
+            ['perm' => 'create_visit',        'url' => 'visit/create',      'icon' => 'fa-stethoscope',     'label' => 'New visit'],
+            ['perm' => 'manage_lab',          'url' => 'lab/create',        'icon' => 'fa-flask',           'label' => 'Order lab tests'],
+            ['perm' => 'create_prescription', 'url' => 'prescription/create','icon' => 'fa-prescription',   'label' => 'New prescription'],
+            ['perm' => 'manage_billing',      'url' => 'billing/create',    'icon' => 'fa-file-invoice',    'label' => 'New invoice'],
+            ['perm' => 'manage_referrals',    'url' => 'referral/create',   'icon' => 'fa-share-square',    'label' => 'New referral'],
+        ];
+        ?>
         <div class="card">
             <div class="card-header">
-                <h3><i class="fas fa-tools"></i> Administration</h3>
+                <h3><i class="fas fa-bolt"></i> Quick actions</h3>
             </div>
             <div class="card-body">
-                <div class="control-grid" style="height:auto;">
-                    <ul class="outputs-list">
-                        <?php if (Auth::can('manage_users')): ?>
-                            <li><a href="<?php echo BASE_URL; ?>control/staff"><i class="fas fa-users-cog"></i> Staff &amp; accounts</a></li>
-                            <li><a href="<?php echo BASE_URL; ?>control/roles"><i class="fas fa-user-tag"></i> Roles &amp; permissions</a></li>
-                            <li><a href="<?php echo BASE_URL; ?>control/activityLog"><i class="fas fa-history"></i> Activity log</a></li>
-                        <?php endif; ?>
-                        <?php if (Auth::can('manage_settings')): ?>
-                            <li><a href="<?php echo BASE_URL; ?>billing/services"><i class="fas fa-list"></i> Service price list</a></li>
-                        <?php endif; ?>
-                        <?php if (Auth::can('manage_insurance')): ?>
-                            <li><a href="<?php echo BASE_URL; ?>insurance/insurers"><i class="fas fa-shield-alt"></i> Insurers</a></li>
-                        <?php endif; ?>
-                    </ul>
+                <div class="quick-actions">
+                    <?php foreach ($quickActions as $a): if (!Auth::can($a['perm'])) continue; ?>
+                        <a href="<?php echo BASE_URL . $a['url']; ?>" class="quick-action-btn">
+                            <i class="fas <?php echo $a['icon']; ?>"></i>
+                            <span><?php echo $a['label']; ?></span>
+                        </a>
+                    <?php endforeach; ?>
                 </div>
             </div>
         </div>
-        <?php endif; ?>
 
         <div class="card">
             <div class="card-header">
@@ -557,5 +559,37 @@
         padding: 3px 10px;
         font-size: 12px;
         font-weight: 600;
+    }
+
+    .quick-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .quick-action-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: #f4f8fd;
+        border: 1px solid #dce8f5;
+        border-radius: 8px;
+        color: #1c5a9e;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background .15s, transform .15s;
+    }
+
+    .quick-action-btn:hover {
+        background: #e3eefb;
+        transform: translateX(3px);
+        color: #1c5a9e;
+    }
+
+    .quick-action-btn i {
+        width: 20px;
+        text-align: center;
     }
 </style>
