@@ -26,7 +26,7 @@ class BillingController extends Controller
             'views'         => $billing,
             'pay'           => $billing,
             'receipt'       => $billing,
-            'cancel'        => $billing,
+            'cancel'        => ['perm:cancel_invoice'],
             'services'      => $billing,
             'storeService'  => $billing,
             'updateService' => $billing,

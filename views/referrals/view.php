@@ -58,7 +58,7 @@ $levelLabels = [
         </div>
     </div>
 
-    <?php if (in_array($referral->status, ['issued', 'accepted']) && Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+    <?php if (in_array($referral->status, ['issued', 'accepted']) && Auth::can('manage_referrals')): ?>
         <div class="card">
             <div class="card-body actions-bar">
                 <?php if ($referral->status === 'issued'): ?>

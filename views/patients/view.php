@@ -18,7 +18,7 @@
                     <i class="fas fa-arrow-right"></i> Back
                 </a>
 
-                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
+                <?php if (Auth::can('create_patient')): ?>
                     <a href="<?php echo BASE_URL; ?>patient/edit/<?php echo $patient->id; ?>" class="btn-edit">
                         <i class="fas fa-edit"></i> Edit
                     </a>
@@ -228,7 +228,7 @@
                                     <?php echo $kin->is_primary ? '<span class="mini-badge">primary</span>' : ''; ?><br>
                                     <small><?php echo htmlspecialchars($kin->relationship); ?> · <?php echo htmlspecialchars($kin->phone); ?></small>
                                 </div>
-                                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
                                     <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteKin/<?php echo $patient->id; ?>/<?php echo $kin->id; ?>" onsubmit="return confirm('Remove contact?')">
                                         <?php echo csrf_field(); ?>
                                         <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
@@ -239,7 +239,7 @@
                     </ul>
                 <?php endif; ?>
 
-                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
                     <form method="POST" action="<?php echo BASE_URL; ?>patient/addKin/<?php echo $patient->id; ?>" class="ext-form">
                         <?php echo csrf_field(); ?>
                         <input type="text" name="name" placeholder="Name" required>
@@ -267,7 +267,7 @@
                                     <strong><?php echo htmlspecialchars($a->allergen); ?></strong>
                                     <?php if ($a->reaction): ?><br><small><?php echo htmlspecialchars($a->reaction); ?></small><?php endif; ?>
                                 </div>
-                                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
                                     <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteAllergy/<?php echo $patient->id; ?>/<?php echo $a->id; ?>" onsubmit="return confirm('Remove allergy?')">
                                         <?php echo csrf_field(); ?>
                                         <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
@@ -278,7 +278,7 @@
                     </ul>
                 <?php endif; ?>
 
-                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
                     <form method="POST" action="<?php echo BASE_URL; ?>patient/addAllergy/<?php echo $patient->id; ?>" class="ext-form">
                         <?php echo csrf_field(); ?>
                         <input type="text" name="allergen" placeholder="Allergen" required>
@@ -302,7 +302,7 @@
                                     <strong><?php echo htmlspecialchars($c->condition_name); ?></strong>
                                     <small class="muted"> · <?php echo ucfirst($c->status); ?><?php echo $c->diagnosed_at ? ' · since ' . $c->diagnosed_at : ''; ?></small>
                                 </div>
-                                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
                                     <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteCondition/<?php echo $patient->id; ?>/<?php echo $c->id; ?>" onsubmit="return confirm('Remove condition?')">
                                         <?php echo csrf_field(); ?>
                                         <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
@@ -313,7 +313,7 @@
                     </ul>
                 <?php endif; ?>
 
-                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
                     <form method="POST" action="<?php echo BASE_URL; ?>patient/addCondition/<?php echo $patient->id; ?>" class="ext-form">
                         <?php echo csrf_field(); ?>
                         <input type="text" name="condition_name" placeholder="Chronic condition" required>
@@ -329,7 +329,7 @@
         <div class="card">
             <div class="card-header">
                 <h3><i class="fas fa-id-card"></i> Insurance</h3>
-                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_CASHIER, ROLE_SECRETARY])): ?>
+                <?php if (Auth::can('manage_insurance')): ?>
                     <a href="<?php echo BASE_URL; ?>insurance/assign?patient_id=<?php echo $patient->id; ?>" class="btn-add-small"><i class="fas fa-plus"></i> Assign</a>
                 <?php endif; ?>
             </div>
@@ -374,7 +374,7 @@
                                     </a><br>
                                     <small><?php echo str_replace('-', ' ', ucfirst($doc->doc_type)); ?> · <?php echo date('d M Y', strtotime($doc->created_at)); ?></small>
                                 </div>
-                                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
                                     <form method="POST" action="<?php echo BASE_URL; ?>patient/deleteDocument/<?php echo $patient->id; ?>/<?php echo $doc->id; ?>" onsubmit="return confirm('Delete document?')">
                                         <?php echo csrf_field(); ?>
                                         <button type="submit" class="btn-del"><i class="fas fa-trash"></i></button>
@@ -385,7 +385,7 @@
                     </ul>
                 <?php endif; ?>
 
-                <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_NURSE])): ?>
+                <?php if (Auth::can('create_patient') || Auth::can('create_visit')): ?>
                     <form method="POST" action="<?php echo BASE_URL; ?>patient/uploadDocument/<?php echo $patient->id; ?>" enctype="multipart/form-data" class="ext-form">
                         <?php echo csrf_field(); ?>
                         <input type="text" name="title" placeholder="Title">

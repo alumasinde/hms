@@ -18,20 +18,22 @@
             <a href="<?php echo BASE_URL; ?>visit/list" class="btn-back">
                 <i class="fas fa-list"></i> Visit list
             </a>
-            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_NURSE, ROLE_DOCTOR])): ?>
+            <?php if (Auth::can('record_vitals')): ?>
                 <a href="<?php echo BASE_URL; ?>visit/triage/<?php echo $visit->id; ?>" class="btn-back">
                     <i class="fas fa-heartbeat"></i> Vitals
                 </a>
             <?php endif; ?>
-            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
+            <?php if (Auth::can('manage_lab')): ?>
                 <a href="<?php echo BASE_URL; ?>lab/create?patient_id=<?php echo $visit->patient_id; ?>&visit_id=<?php echo $visit->id; ?>" class="btn-back">
                     <i class="fas fa-flask"></i> Order tests
                 </a>
+            <?php endif; ?>
+            <?php if (Auth::can('manage_referrals')): ?>
                 <a href="<?php echo BASE_URL; ?>referral/create?patient_id=<?php echo $visit->patient_id; ?>&visit_id=<?php echo $visit->id; ?>" class="btn-back">
                     <i class="fas fa-exchange-alt"></i> Refer
                 </a>
             <?php endif; ?>
-            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_CASHIER, ROLE_SECRETARY])): ?>
+            <?php if (Auth::can('manage_billing')): ?>
                 <a href="<?php echo BASE_URL; ?>billing/create?patient_id=<?php echo $visit->patient_id; ?>&visit_id=<?php echo $visit->id; ?>" class="btn-back">
                     <i class="fas fa-file-invoice"></i> Invoice
                 </a>

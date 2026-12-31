@@ -5,7 +5,7 @@ $statusBadge = [
     'verified' => 'badge-success', 'rejected' => 'badge-danger'
 ];
 $flagBadge = ['normal' => 'badge-success', 'abnormal' => 'badge-warning', 'critical' => 'badge-danger'];
-$isLabStaff = Auth::hasAnyRole([ROLE_ADMIN, ROLE_LAB_TECHNICIAN]);
+$isLabStaff = Auth::can('manage_lab');
 ?>
 <div class="lab-view-container">
     <div class="page-header">

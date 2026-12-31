@@ -110,7 +110,7 @@ $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
                             <?php if ($sv->called_by_name): ?><em>(<?php echo htmlspecialchars($sv->called_by_name); ?>)</em><?php endif; ?>
                         </span>
                     <?php endforeach; ?>
-                    <?php if ($waitingHere > 0): ?>
+                    <?php if ($waitingHere > 0 && Auth::can('manage_queue_' . $s)): ?>
                         <a href="<?php echo BASE_URL; ?>queue/callNext/<?php echo $s; ?>" class="btn-call-next sm">
                             <i class="fas fa-bullhorn"></i> Call next
                         </a>
@@ -146,7 +146,10 @@ $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
                                         <td><span class="badge <?php echo $statusBadge[$e->status] ?? 'badge-info'; ?>"><?php echo ucfirst($e->status); ?></span></td>
                                         <td><?php echo htmlspecialchars($e->called_by_name ?? '-'); ?></td>
                                         <td class="actions-cell">
-                                            <?php if ($e->status === 'waiting'): ?>
+                                            <?php $canAct = Auth::can('manage_queue_' . $e->stage); ?>
+                                            <?php if (!$canAct): ?>
+                                                <span class="muted" title="You do not manage this stage"><i class="fas fa-lock"></i></span>
+                                            <?php elseif ($e->status === 'waiting'): ?>
                                                 <a href="<?php echo BASE_URL; ?>queue/call/<?php echo $e->id; ?>" class="btn-sm btn-primary" title="Call"><i class="fas fa-bullhorn"></i> Call</a>
                                                 <a href="<?php echo BASE_URL; ?>queue/skip/<?php echo $e->id; ?>" class="btn-sm btn-danger" title="Skip"><i class="fas fa-forward"></i></a>
                                             <?php elseif ($e->status === 'called'): ?>
@@ -163,7 +166,7 @@ $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
                                             <?php elseif ($e->status === 'skipped'): ?>
                                                 <a href="<?php echo BASE_URL; ?>queue/recall/<?php echo $e->id; ?>" class="btn-sm btn-primary"><i class="fas fa-undo"></i> Recall</a>
                                             <?php endif; ?>
-                                            <?php if (in_array($e->status, ['waiting','called','in-progress','skipped']) && $e->visit_id): ?>
+                                            <?php if ($canAct && in_array($e->status, ['waiting','called','in-progress','skipped']) && $e->visit_id): ?>
                                                 <form method="POST" action="<?php echo BASE_URL; ?>queue/transfer/<?php echo $e->id; ?>" class="transfer-form">
                                                     <?php echo CSRF::field(); ?>
                                                     <select name="stage" onchange="this.form.submit()" title="Move to stage">

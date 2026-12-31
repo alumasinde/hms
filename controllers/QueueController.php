@@ -11,19 +11,18 @@ class QueueController extends Controller
     }
 
     /**
-     * Role -> queue station map. First matching role wins.
+     * Queue stages in patient-flow order. A user's "station" is the first
+     * stage they hold manage_queue_<stage> permission for.
      */
-    private const STATION_MAP = [
-        'Nurse'          => 'triage',
-        'Doctor'         => 'consultation',
-        'Lab Technician' => 'laboratory',
-        'Pharmacist'     => 'pharmacy',
-        'Cashier'        => 'billing',
-        'Secretary'      => 'registration',
+    private const STAGE_ORDER = [
+        'registration', 'triage', 'consultation', 'laboratory',
+        'radiology', 'pharmacy', 'billing', 'checkout'
     ];
 
     /**
      * The queue stage this signed-in user is staffing, or null.
+     * Derived from permissions, so it follows whatever roles the
+     * user holds (and whatever the admin assigns via control/roles).
      */
     private function myStation()
     {
@@ -31,17 +30,44 @@ class QueueController extends Controller
         if (in_array('Admin', $roles, true)) {
             return null; // administrators oversee all stations
         }
-        foreach (self::STATION_MAP as $role => $stage) {
-            if (in_array($role, $roles, true)) {
+        foreach (self::STAGE_ORDER as $stage) {
+            if (Auth::can('manage_queue_' . $stage)) {
                 return $stage;
             }
         }
         return null;
     }
 
+    /**
+     * Can this user act on a queue entry at the given stage?
+     */
+    private function canManageStage($stage)
+    {
+        return Auth::can('manage_queue_' . $stage);
+    }
+
+    /**
+     * Load an entry and verify the caller may act on its stage.
+     * Returns the entry or null (redirect handled inside).
+     */
+    private function entryForAction($id)
+    {
+        $entry = $this->queueModel->find(validateId($id, 'queue/board'));
+        if (!$entry) {
+            $this->redirect('queue/board');
+            return null;
+        }
+        if (!$this->canManageStage($entry->stage)) {
+            Session::flash('error', 'You do not manage the ' . $entry->stage . ' queue');
+            $this->redirect('queue/board');
+            return null;
+        }
+        return $entry;
+    }
+
     public function middleware()
     {
-        $perm = ['perm:manage_queue'];
+        $perm = ['perm:view_queue'];
         return [
             'board'    => $perm,
             'status'   => $perm,
@@ -129,6 +155,11 @@ class QueueController extends Controller
      */
     public function callNext($stage)
     {
+        if (!in_array($stage, self::STAGE_ORDER, true) || !$this->canManageStage($stage)) {
+            Session::flash('error', 'You do not manage this queue stage');
+            $this->redirect('queue/board');
+            return;
+        }
         $orgId = $_SESSION['organization_id'];
         $next = $this->queueModel->getNextWaiting($orgId, date('Y-m-d'), $stage);
         if ($next) {
@@ -148,13 +179,14 @@ class QueueController extends Controller
      */
     public function call($id)
     {
-        $id = validateId($id, 'queue/board');
-        $this->queueModel->setStatus($id, 'called', [
+        $entry = $this->entryForAction($id);
+        if (!$entry) return;
+        $this->queueModel->setStatus($entry->id, 'called', [
             'called_by' => Auth::id(),
             'called_at' => date('Y-m-d H:i:s')
         ]);
         Session::flash('success', 'Patient called');
-        $this->redirect('queue/board');
+        $this->redirect('queue/board?stage=' . $entry->stage);
     }
 
     /**
@@ -162,11 +194,12 @@ class QueueController extends Controller
      */
     public function start($id)
     {
-        $id = validateId($id, 'queue/board');
-        $this->queueModel->setStatus($id, 'in-progress', [
+        $entry = $this->entryForAction($id);
+        if (!$entry) return;
+        $this->queueModel->setStatus($entry->id, 'in-progress', [
             'started_at' => date('Y-m-d H:i:s')
         ]);
-        $this->redirect('queue/board');
+        $this->redirect('queue/board?stage=' . $entry->stage);
     }
 
     /**
@@ -175,24 +208,20 @@ class QueueController extends Controller
      */
     public function complete($id)
     {
-        $id = validateId($id, 'queue/board');
-        $entry = $this->queueModel->find($id);
-        if (!$entry) {
-            $this->redirect('queue/board');
-            return;
-        }
+        $entry = $this->entryForAction($id);
+        if (!$entry) return;
 
         $next = $this->queueModel->nextStageFor($entry);
         if ($next) {
-            $this->queueModel->transfer($id, $next);
+            $this->queueModel->transfer($entry->id, $next);
             Session::flash('success', 'Done; patient moved to ' . ucfirst($next));
         } else {
-            $this->queueModel->setStatus($id, 'done', [
+            $this->queueModel->setStatus($entry->id, 'done', [
                 'completed_at' => date('Y-m-d H:i:s')
             ]);
             Session::flash('success', 'Queue entry completed; patient discharged');
         }
-        $this->redirect('queue/board');
+        $this->redirect('queue/board?stage=' . $entry->stage);
     }
 
     /**
@@ -200,7 +229,9 @@ class QueueController extends Controller
      */
     public function transfer($id)
     {
-        $id = validateId($id, 'queue/board');
+        $entry = $this->entryForAction($id);
+        if (!$entry) return;
+        $id = $entry->id;
         $stage = $_POST['stage'] ?? '';
         $valid = ['registration','triage','consultation','laboratory','radiology','pharmacy','billing','checkout'];
 
@@ -223,9 +254,10 @@ class QueueController extends Controller
      */
     public function skip($id)
     {
-        $id = validateId($id, 'queue/board');
-        $this->queueModel->setStatus($id, 'skipped');
-        $this->redirect('queue/board');
+        $entry = $this->entryForAction($id);
+        if (!$entry) return;
+        $this->queueModel->setStatus($entry->id, 'skipped');
+        $this->redirect('queue/board?stage=' . $entry->stage);
     }
 
     /**
@@ -233,12 +265,13 @@ class QueueController extends Controller
      */
     public function recall($id)
     {
-        $id = validateId($id, 'queue/board');
-        $this->queueModel->setStatus($id, 'waiting', [
+        $entry = $this->entryForAction($id);
+        if (!$entry) return;
+        $this->queueModel->setStatus($entry->id, 'waiting', [
             'called_by' => null,
             'called_at' => null,
             'started_at' => null
         ]);
-        $this->redirect('queue/board');
+        $this->redirect('queue/board?stage=' . $entry->stage);
     }
 }

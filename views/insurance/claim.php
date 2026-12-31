@@ -55,12 +55,16 @@ $statusBadge = [
                         break;
                     case 'submitted':
                     case 'preauthorized':
-                        $actions[] = ['action' => 'approve', 'label' => 'Mark approved', 'cls' => 'btn-success', 'field' => 'amount_approved', 'placeholder' => 'Approved amount', 'value' => $claim->amount_claimed];
-                        $actions[] = ['action' => 'reject', 'label' => 'Mark rejected', 'cls' => 'btn-danger', 'field' => 'response_notes', 'placeholder' => 'Reason'];
+                        if (Auth::can('approve_claim')) {
+                            $actions[] = ['action' => 'approve', 'label' => 'Mark approved', 'cls' => 'btn-success', 'field' => 'amount_approved', 'placeholder' => 'Approved amount', 'value' => $claim->amount_claimed];
+                            $actions[] = ['action' => 'reject', 'label' => 'Mark rejected', 'cls' => 'btn-danger', 'field' => 'response_notes', 'placeholder' => 'Reason'];
+                        }
                         break;
                     case 'approved':
                     case 'partially-paid':
-                        $actions[] = ['action' => 'pay', 'label' => 'Mark paid', 'cls' => 'btn-success', 'field' => 'amount_approved', 'placeholder' => 'Amount paid', 'value' => $claim->amount_approved ?? $claim->amount_claimed];
+                        if (Auth::can('approve_claim')) {
+                            $actions[] = ['action' => 'pay', 'label' => 'Mark paid', 'cls' => 'btn-success', 'field' => 'amount_approved', 'placeholder' => 'Amount paid', 'value' => $claim->amount_approved ?? $claim->amount_claimed];
+                        }
                         break;
                     case 'rejected':
                         $actions[] = ['action' => 'resubmit', 'label' => 'Resubmit', 'cls' => 'btn-primary'];

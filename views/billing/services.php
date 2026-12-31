@@ -1,7 +1,7 @@
 <!-- views/billing/services.php -->
 <?php
 $categories = ['consultation', 'laboratory', 'radiology', 'pharmacy', 'procedure', 'bed', 'registration', 'other'];
-$canEdit = Auth::hasAnyRole([ROLE_ADMIN, ROLE_CASHIER]);
+$canEdit = Auth::can('manage_settings');
 ?>
 <div class="svc-container">
     <div class="page-header">

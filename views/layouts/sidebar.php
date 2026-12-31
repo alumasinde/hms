@@ -24,7 +24,7 @@ $navGroups = [
         'icon'  => 'fa-hospital-user',
         'links' => [
             ['perm' => ['view_patient_history', 'create_patient'], 'url' => 'patient/list',     'icon' => 'fa-users',           'label' => 'Patients'],
-            ['perm' => 'manage_queue',                           'url' => 'queue/board',      'icon' => 'fa-stream',          'label' => 'OPD Queue', 'badge' => 'queue'],
+            ['perm' => 'view_queue',                            'url' => 'queue/board',      'icon' => 'fa-stream',          'label' => 'OPD Queue', 'badge' => 'queue'],
             ['perm' => 'manage_appointments',                    'url' => 'appointment/list', 'icon' => 'fa-calendar-plus',   'label' => 'Appointments'],
             ['perm' => ['view_patient_history', 'create_visit'], 'url' => 'visit/list',       'icon' => 'fa-calendar-check',  'label' => 'Visit Log'],
             ['perm' => ['manage_referrals', 'view_patient_history'], 'url' => 'referral/list','icon' => 'fa-exchange-alt',    'label' => 'Referrals'],
@@ -164,7 +164,7 @@ $navGroups = [
 })();
 </script>
 
-<?php if (Auth::can('manage_queue')): ?>
+<?php if (Auth::can('view_queue')): ?>
 <script>
 // Live station alerts: poll the queue so staff see arrivals at their
 // station from any page, with a badge on the OPD Queue nav item.

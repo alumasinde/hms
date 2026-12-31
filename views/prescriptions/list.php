@@ -47,7 +47,7 @@
                                     <i class="fas fa-check"></i> Dispense
                                 </button>
                             <?php endif; ?>
-                            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
+                            <?php if (Auth::can('create_prescription')): ?>
                                 <a href="<?php echo BASE_URL; ?>prescription/print/<?php echo $p->id; ?>" class="btn btn-sm btn-secondary" target="_blank">
                                     <i class="fas fa-print"></i> Print
                                 </a>

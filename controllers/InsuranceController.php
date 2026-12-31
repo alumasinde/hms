@@ -253,6 +253,14 @@ class InsuranceController extends Controller
             return;
         }
 
+        // Approving, rejecting or paying out a claim needs its own grant;
+        // submit/preauthorize/resubmit stay under manage_insurance.
+        if (in_array($action, ['approve', 'pay', 'reject'], true) && !Auth::can('approve_claim')) {
+            Session::flash('error', 'You do not have permission to ' . $action . ' claims');
+            $this->redirect('insurance/claimView/' . $id);
+            return;
+        }
+
         $data = [];
         switch ($action) {
             case 'submit':

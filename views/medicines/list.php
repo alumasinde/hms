@@ -15,7 +15,7 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
 
-            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_PHARMACIST])): ?>
+            <?php if (Auth::can('manage_medicines')): ?>
                 <a href="<?php echo BASE_URL; ?>medicine/create" class="btn-add">
                     <i class="fas fa-plus"></i> Add medicine
                 </a>
@@ -150,7 +150,7 @@
                                 </td>
                                 <td>
                                     <div class="action-buttons">
-                                        <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_PHARMACIST])): ?>
+                                        <?php if (Auth::can('manage_medicines')): ?>
                                             <button onclick="showAddStock(<?php echo $medicine->id; ?>)" class="btn-icon add-stock" title="Add stock">
                                                 <i class="fas fa-plus-circle"></i>
                                             </button>

@@ -13,7 +13,7 @@ $statuses = ['requested', 'collected', 'in-progress', 'completed', 'verified', '
             <h1>Laboratory worklist</h1>
             <p class="subtitle">Lab requests, specimen collection and results</p>
         </div>
-        <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
+        <?php if (Auth::can('manage_lab')): ?>
             <a href="<?php echo BASE_URL; ?>lab/create" class="btn-new"><i class="fas fa-plus"></i> New request</a>
         <?php endif; ?>
     </div>

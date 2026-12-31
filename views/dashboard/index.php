@@ -18,7 +18,7 @@
     <?php
     $cards = [
         ['perm' => 'create_visit',          'icon' => 'fa-stethoscope',            'value' => $snapshot['visits'] ?? 0,                              'label' => 'Visits today',          'url' => 'visit/list'],
-        ['perm' => 'manage_queue',          'icon' => 'fa-users',                  'value' => $snapshot['in_queue'] ?? 0,                            'label' => 'In queue now',          'url' => 'queue/board'],
+        ['perm' => 'view_queue',          'icon' => 'fa-users',                  'value' => $snapshot['in_queue'] ?? 0,                            'label' => 'In queue now',          'url' => 'queue/board'],
         ['perm' => 'manage_appointments',   'icon' => 'fa-calendar-check',         'value' => $snapshot['appointments'] ?? 0,                        'label' => 'Appointments today',    'url' => 'appointment/list'],
         ['perm' => 'manage_lab',            'icon' => 'fa-flask',                  'value' => $snapshot['lab_pending'] ?? 0,                         'label' => 'Lab tests pending',     'url' => 'lab/list'],
         ['perm' => 'dispense_medication',   'icon' => 'fa-prescription',           'value' => $snapshot['rx_pending'] ?? 0,                          'label' => 'Pending prescriptions', 'url' => 'pharmacy/queue'],
@@ -170,7 +170,7 @@
     <!-- Main outputs -->
     <div class="outputs-grid hidden-scroll">
         <?php
-        $opPerms = ['manage_queue','manage_appointments','manage_lab','dispense_medication','manage_billing','manage_referrals','view_reports'];
+        $opPerms = ['view_queue','manage_appointments','manage_lab','dispense_medication','manage_billing','manage_referrals','view_reports'];
         $hasOps = false;
         foreach ($opPerms as $p) { if (Auth::can($p)) { $hasOps = true; break; } }
         ?>
@@ -181,7 +181,7 @@
             </div>
             <div class="card-body">
                 <ul class="outputs-list">
-                    <?php if (Auth::can('manage_queue')): ?>
+                    <?php if (Auth::can('view_queue')): ?>
                         <li><a href="<?php echo BASE_URL; ?>queue/board"><i class="fas fa-users"></i> Patient queue</a></li>
                     <?php endif; ?>
                     <?php if (Auth::can('manage_appointments')): ?>

@@ -12,7 +12,7 @@ $levelLabels = [
             <h1>Referrals</h1>
             <p class="subtitle">Referrals in and out along the Kenya facility chain</p>
         </div>
-        <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
+        <?php if (Auth::can('manage_referrals')): ?>
             <a href="<?php echo BASE_URL; ?>referral/create" class="btn-new"><i class="fas fa-plus"></i> New referral</a>
         <?php endif; ?>
     </div>

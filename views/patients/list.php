@@ -13,7 +13,7 @@
                 <span><?php echo date('Y-m-d'); ?></span>
             </div>
 
-            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR, ROLE_SECRETARY])): ?>
+            <?php if (Auth::can('create_patient')): ?>
                 <a href="<?php echo BASE_URL; ?>patient/create" class="btn-add">
                     <i class="fas fa-plus"></i> Add patient
                 </a>
@@ -175,7 +175,7 @@
                                                 <i class="fas fa-eye"></i>
                                             </a>
 
-                                            <?php if (Auth::hasAnyRole([ROLE_ADMIN, ROLE_DOCTOR])): ?>
+                                            <?php if (Auth::can('create_patient')): ?>
                                                 <a href="<?php echo BASE_URL; ?>patient/edit/<?php echo $patient->id; ?>"
                                                     class="btn-icon" title="Edit">
                                                     <i class="fas fa-edit"></i>
