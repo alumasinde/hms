@@ -1,0 +1,264 @@
+/* public/css/reports.css - shared styles for views/reports/* */
+
+.fin-container {
+    max-width: 1150px;
+    margin: 0 auto;
+    padding: 25px;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+
+.fin-container .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.fin-container .page-header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: #1e2b37;
+    margin: 0 0 4px;
+}
+
+.fin-container .subtitle {
+    color: #6c757d;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Filter bar */
+.report-filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #e4e9ee;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(15, 23, 32, 0.06);
+}
+
+.report-filters input[type="date"] {
+    padding: 7px 10px;
+    border: 1px solid #d5dde4;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #33414e;
+}
+
+.report-filters input[type="date"]:focus {
+    outline: none;
+    border-color: #0066cc;
+    box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.12);
+}
+
+.report-filters .btn-apply {
+    padding: 8px 16px;
+    background: #0066cc;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.report-filters .btn-apply:hover {
+    background: #0055aa;
+}
+
+.report-filters .btn-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    background: #f1f4f7;
+    color: #33414e;
+    border: 1px solid #e4e9ee;
+    border-radius: 7px;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.report-filters .btn-icon:hover {
+    background: #e6ecf1;
+}
+
+/* Legacy finance range tabs kept for finance.php */
+.range-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.range-tabs input[type="date"] {
+    padding: 7px 10px;
+    border: 1px solid #d5dde4;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.filter-btn {
+    padding: 7px 14px;
+    border-radius: 20px;
+    background: #e9ecef;
+    color: #495057;
+    text-decoration: none;
+    font-size: 13px;
+    border: none;
+    cursor: pointer;
+}
+
+.filter-btn.active {
+    background: #0066cc;
+    color: #fff;
+}
+
+.filter-btn:hover:not(.active) {
+    background: #dde3e8;
+}
+
+/* Summary stat chips */
+.report-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.report-stat {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    border-left: 4px solid #0066cc;
+}
+
+.report-stat.green { border-left-color: #1e8e4e; }
+.report-stat.amber { border-left-color: #b7791f; }
+.report-stat.red { border-left-color: #c0392b; }
+
+.report-stat .v {
+    font-size: 24px;
+    font-weight: 800;
+    color: #1e2b37;
+    line-height: 1.1;
+}
+
+.report-stat .l {
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 3px;
+}
+
+/* Grids */
+.fin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+    gap: 16px;
+}
+
+.fin-grid h3 {
+    margin-top: 0;
+}
+
+.fin-grid .card-body {
+    overflow-x: auto;
+}
+
+/* Tables */
+.fin-container .table,
+.fin-grid .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.fin-container .table th,
+.fin-container .table td,
+.fin-grid .table th,
+.fin-grid .table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #eef1f4;
+}
+
+.fin-container .table thead th {
+    background: #f8f9fa;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #5c6b78;
+    white-space: nowrap;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.fin-container .table tbody tr:hover {
+    background: #f6f9fc;
+}
+
+.fin-container .table td.num,
+.fin-container .table th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.fin-container .table tfoot td {
+    font-weight: 700;
+    border-top: 2px solid #dee2e6;
+    background: #f8f9fa;
+}
+
+.fin-container .table td.dim {
+    color: #adb5bd;
+}
+
+.fin-container .empty {
+    text-align: center;
+    color: #6c757d;
+    padding: 16px;
+}
+
+/* Cell flags */
+.flag-abn { color: #b7791f; font-weight: 600; }
+.flag-crit { color: #c0392b; font-weight: 700; }
+
+/* Printing a report: hide chrome, keep content */
+@media print {
+    .sidebar,
+    .flash-toast,
+    .report-filters,
+    .no-print {
+        display: none !important;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    .wrapper {
+        display: block !important;
+    }
+
+    .fin-container {
+        padding: 0;
+        max-width: none;
+    }
+
+    .fin-container .card {
+        box-shadow: none;
+        border: 1px solid #ccc;
+        break-inside: avoid;
+    }
+}

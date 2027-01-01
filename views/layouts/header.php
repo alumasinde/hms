@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="<?php echo CSS_URL; ?>bootstrap.min.css">
     <link rel="stylesheet" href="<?php echo CSS_URL; ?>dashboard.css">
     <link rel="stylesheet" href="<?php echo CSS_URL; ?>style.css">
+    <link rel="stylesheet" href="<?php echo CSS_URL; ?>reports.css">
 
 
 
