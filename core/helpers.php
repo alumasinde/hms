@@ -175,3 +175,24 @@ function paginate(PDO $pdo, $sql, array $params = [], $perPage = 25)
 
     return [$stmt->fetchAll(), compact('page', 'per', 'total', 'pages')];
 }
+
+/**
+ * Stream a CSV file download and exit.
+ * $headers: column headings; $rows: array of row arrays (same order).
+ * Call after building the data, before any output.
+ */
+function csv_download($filename, array $headers, array $rows)
+{
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Cache-Control: no-store');
+    $out = fopen('php://output', 'w');
+    // UTF-8 BOM so Excel detects the encoding correctly
+    fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, $headers);
+    foreach ($rows as $r) {
+        fputcsv($out, $r);
+    }
+    fclose($out);
+    exit;
+}

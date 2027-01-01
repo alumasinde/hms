@@ -188,6 +188,15 @@ class ReportController extends Controller
              WHERE p.organization_id = :o AND DATE(p.paid_at) >= :f
              GROUP BY ins.name ORDER BY total DESC LIMIT 10", $p);
 
+        if (($_GET['export'] ?? '') === 'csv') {
+            $rows = [];
+            foreach ($byDay as $r) {
+                $rows[] = [$r->day, $r->receipts, $r->total];
+            }
+            csv_download("finance-report-{$days}d.csv",
+                ['Date', 'Receipts', 'Total KES'], $rows);
+        }
+
         $this->view('reports.finance', [
             'days' => $days,
             'byMethod' => $byMethod,
@@ -244,6 +253,24 @@ class ReportController extends Controller
             $total[$att]++;
         }
 
+        if (($_GET['export'] ?? '') === 'csv') {
+            $head = ['Attendance', 'Condition'];
+            foreach ($bands as $b) { $head[] = "$b M"; $head[] = "$b F"; }
+            $head[] = 'Total';
+            $out = [];
+            foreach ($rows as $label => $d) {
+                foreach (['new' => 'New', 'revisit' => 'Re-attendance'] as $att => $attLabel) {
+                    $rowTotal = array_sum(array_map('array_sum', $d[$att]));
+                    if ($rowTotal === 0) continue;
+                    $line = [$attLabel, $label];
+                    foreach ($bands as $b) { $line[] = $d[$att][$b]['M']; $line[] = $d[$att][$b]['F']; }
+                    $line[] = $rowTotal;
+                    $out[] = $line;
+                }
+            }
+            csv_download("moh705-{$from}-to-{$to}.csv", $head, $out);
+        }
+
         $this->view('reports.moh705', compact('from', 'to', 'rows', 'bands', 'total'));
     }
 
@@ -280,6 +307,16 @@ class ReportController extends Controller
              FROM lab_request_items i JOIN lab_requests r ON r.id = i.request_id
              WHERE r.organization_id = :o AND r.created_at >= :f AND r.created_at < :t
              GROUP BY DATE(r.created_at) ORDER BY day DESC", $p);
+
+        if (($_GET['export'] ?? '') === 'csv') {
+            $out = [];
+            foreach ($byTest as $t) {
+                $out[] = [$t->code, $t->name, $t->done, $t->resulted,
+                          $t->normal, $t->abnormal, $t->critical];
+            }
+            csv_download("moh718-{$from}-to-{$to}.csv",
+                ['Code', 'Test', 'Ordered', 'Resulted', 'Normal', 'Abnormal', 'Critical'], $out);
+        }
 
         $this->view('reports.moh718', compact('from', 'to', 'byTest', 'byDay'));
     }

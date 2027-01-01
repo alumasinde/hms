@@ -12,6 +12,11 @@ Env::load(ROOT_PATH . '.env');
 require_once ROOT_PATH . 'config' . DS . 'constants.php';
 require_once ROOT_PATH . 'config' . DS . 'database.php';
 require_once ROOT_PATH . 'config' . DS . 'app.php';
+// Composer dependencies (dompdf etc.) - optional: the app runs without
+// vendor/, PDF endpoints just report 'not installed'
+if (is_file(ROOT_PATH . 'vendor' . DS . 'autoload.php')) {
+    require_once ROOT_PATH . 'vendor' . DS . 'autoload.php';
+}
 // Load helpers after the configuration files
 require_once ROOT_PATH . 'core' . DS . 'helpers.php';
 

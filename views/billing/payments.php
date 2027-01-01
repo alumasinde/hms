@@ -12,7 +12,10 @@ $methodLabels = [
             <h1>Payments received</h1>
             <p class="subtitle">Recent receipts across all invoices</p>
         </div>
-        <a href="<?php echo BASE_URL; ?>billing/list" class="btn-back"><i class="fas fa-arrow-left"></i> Billing</a>
+        <div style="display:flex;gap:8px">
+            <a href="<?php echo BASE_URL; ?>billing/payments?export=csv" class="btn-back" style="background:#28a745"><i class="fas fa-file-csv"></i> Export CSV</a>
+            <a href="<?php echo BASE_URL; ?>billing/list" class="btn-back"><i class="fas fa-arrow-left"></i> Billing</a>
+        </div>
     </div>
 
     <div class="card">

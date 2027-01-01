@@ -10,6 +10,8 @@
                 <a href="<?php echo BASE_URL; ?>report/finance?days=<?php echo $d; ?>"
                    class="filter-btn <?php echo $days === $d ? 'active' : ''; ?>"><?php echo $d; ?>d</a>
             <?php endforeach; ?>
+            <a href="<?php echo BASE_URL; ?>report/finance?days=<?php echo $days; ?>&export=csv"
+               class="filter-btn"><i class="fas fa-file-csv"></i> CSV</a>
         </div>
     </div>
 

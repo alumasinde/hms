@@ -9,6 +9,7 @@
             <input type="date" name="from" value="<?php echo e($from); ?>">
             <input type="date" name="to" value="<?php echo e($to); ?>">
             <button class="btn primary">Apply</button>
+            <a class="btn-alt" href="?from=<?php echo e($from); ?>&to=<?php echo e($to); ?>&export=csv"><i class="fas fa-file-csv"></i> CSV</a>
         </form>
     </div>
 

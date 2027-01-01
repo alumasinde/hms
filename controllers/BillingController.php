@@ -32,8 +32,41 @@ class BillingController extends Controller
             'updateService' => $billing,
             'payments'      => $billing,
             'stkPush'       => $billing,
-            'mpesaStatus'   => $billing
+            'mpesaStatus'   => $billing,
+            'invoicePdf'    => $billing
         ];
+    }
+
+    /**
+     * Download the invoice as a PDF (requires dompdf via composer install).
+     */
+    public function invoicePdf($id)
+    {
+        $id = validateId($id, 'billing/list');
+        $invoice = $this->invoiceModel->getWithDetails($id);
+        if (!$invoice) {
+            Session::flash('error', 'Invoice not found');
+            $this->redirect('billing/list');
+            return;
+        }
+
+        try {
+            $html = Pdf::renderView('pdf.invoice', [
+                'invoice' => $invoice,
+                'items' => $this->invoiceModel->getItems($id),
+                'payments' => $this->invoiceModel->getPayments($id),
+                'facility' => [
+                    'name' => setting('facility_name', APP_NAME ?? 'Hospital'),
+                    'phone' => setting('facility_phone', ''),
+                    'email' => setting('facility_email', ''),
+                    'address' => setting('facility_address', ''),
+                ],
+            ]);
+            Pdf::render($html, 'invoice-' . $invoice->invoice_no . '.pdf');
+        } catch (Exception $e) {
+            Session::flash('error', 'PDF failed: ' . $e->getMessage());
+            $this->redirect('billing/views/' . $id);
+        }
     }
 
     /**
@@ -402,6 +435,20 @@ class BillingController extends Controller
         [$payments, $pager] = $this->paymentModel->getRecentPage(
             $_SESSION['organization_id']
         );
+
+        if (($_GET['export'] ?? '') === 'csv') {
+            // Export the full current-page result set plus the rest via a
+            // capped unbounded read - CSV exports ignore pagination
+            $all = $this->paymentModel->getRecent($_SESSION['organization_id'], 5000);
+            $rows = [];
+            foreach ($all as $p) {
+                $rows[] = [$p->receipt_no, $p->paid_at, $p->patient_name ?? 'Walk-in',
+                           $p->method, $p->amount, $p->received_by_name ?? ''];
+            }
+            csv_download('payments-' . date('Y-m-d') . '.csv',
+                ['Receipt', 'Paid at', 'Patient', 'Method', 'Amount KES', 'Received by'], $rows);
+        }
+
         $this->view('billing.payments', [
             'payments' => $payments,
             'pager' => $pager

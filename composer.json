@@ -5,7 +5,8 @@
     "license": "MIT",
     "require": {
         "php": ">=8.0",
-        "ext-pdo": "*"
+        "ext-pdo": "*",
+        "dompdf/dompdf": "^3.1"
     },
     "config": {
         "process-timeout": 0

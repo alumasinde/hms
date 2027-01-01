@@ -23,7 +23,11 @@ php -r "echo 'APP_SECRET=' . bin2hex(random_bytes(32)) . PHP_EOL;"
 #    permissions, users, medicines, service catalogue)
 php database/migrate.php up
 
-# 5. Verify
+# 5. PHP dependencies (dompdf for invoice PDFs). The app runs without
+#    this step - PDF endpoints then report "not installed".
+composer install --no-dev
+
+# 6. Verify
 php database/migrate.php status
 ```
 

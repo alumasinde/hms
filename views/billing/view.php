@@ -30,6 +30,9 @@ $canPay = in_array($invoice->status, ['open', 'partially-paid']);
                     <i class="fas fa-file-invoice"></i> Create claim
                 </a>
             <?php endif; ?>
+            <a href="<?php echo BASE_URL; ?>billing/invoicePdf/<?php echo $invoice->id; ?>" class="btn-alt">
+                <i class="fas fa-file-pdf"></i> PDF
+            </a>
             <?php if ((float)$invoice->paid_amount == 0 && Auth::can('cancel_invoice')): ?>
                 <form method="POST" action="<?php echo BASE_URL; ?>billing/cancel/<?php echo $invoice->id; ?>" style="display:inline" onsubmit="return confirm('Cancel this invoice?')">
                     <?php echo csrf_field(); ?>
