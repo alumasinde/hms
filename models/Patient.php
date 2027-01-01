@@ -23,14 +23,18 @@ class Patient extends Model
     {
         $keyword = "%$keyword%";
         $stmt = $this->pdo->prepare("
-            SELECT * FROM patients 
-            WHERE name LIKE :keyword 
-               OR national_id LIKE :keyword 
-               OR phone LIKE :keyword
+            SELECT * FROM patients
+            WHERE name LIKE :k1
+               OR national_id LIKE :k2
+               OR phone LIKE :k3
+               OR patient_no LIKE :k4
             ORDER BY name
             LIMIT 20
         ");
-        $stmt->execute(['keyword' => $keyword]);
+        $stmt->execute([
+            'k1' => $keyword, 'k2' => $keyword,
+            'k3' => $keyword, 'k4' => $keyword,
+        ]);
         return $stmt->fetchAll();
     }
 

@@ -51,11 +51,18 @@ class Migrator
             $dsn .= ";dbname={$name}";
         }
 
-        return new PDO($dsn, $user, $pass, [
+        $pdo = new PDO($dsn, $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        // Same TZ alignment as config/database.php: keep NOW() in the
+        // application timezone when migrations insert datetimes.
+        $offset = (new DateTime('now', new DateTimeZone(
+            Env::get('APP_TIMEZONE', 'UTC')
+        )))->format('P');
+        $pdo->exec("SET time_zone = '$offset'");
+        return $pdo;
     }
 
     /** Drop and recreate the configured database. */

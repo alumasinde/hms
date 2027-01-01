@@ -42,7 +42,7 @@ GROUP BY m.id
         ");
         $stmt->execute(['medicine_id' => $medicineId]);
         $result = $stmt->fetch();
-        return $result->current_stock ?? 0;
+        return (int)($result->current_stock ?? 0);
     }
 
     /**
@@ -204,11 +204,11 @@ GROUP BY m.id
                    COALESCE(SUM(CASE WHEN it.type = 'remove' THEN it.quantity ELSE 0 END), 0) as current_stock
             FROM medicines m
             LEFT JOIN inventory_transactions it ON m.id = it.medicine_id
-            WHERE m.name LIKE :keyword OR m.description LIKE :keyword
+            WHERE m.name LIKE :k1 OR m.description LIKE :k2
             GROUP BY m.id
             LIMIT 20
         ");
-        $stmt->execute(['keyword' => $keyword]);
+        $stmt->execute(['k1' => $keyword, 'k2' => $keyword]);
         return $stmt->fetchAll();
     }
 }

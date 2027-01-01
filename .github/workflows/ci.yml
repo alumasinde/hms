@@ -28,7 +28,7 @@ jobs:
           --health-retries=10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -87,6 +87,9 @@ jobs:
 
       - name: Verify migration status
         run: php database/migrate.php status
+
+      - name: Module tests
+        run: php tests/run.php
 
       - name: Start dev server
         run: php -S 127.0.0.1:8899 server.php > /tmp/php-server.log 2>&1 &

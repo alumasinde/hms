@@ -28,6 +28,15 @@ class Database
 
         try {
             $this->pdo = new PDO($dsn, $user, $pass, $options);
+
+            // Align SQL NOW() with PHP's configured timezone so
+            // application-computed datetimes (job run times, reminder
+            // windows, queue dates) compare correctly on servers whose
+            // system clock zone differs from APP_TIMEZONE.
+            $offset = (new DateTime('now', new DateTimeZone(
+                Env::get('APP_TIMEZONE', 'UTC')
+            )))->format('P');
+            $this->pdo->exec("SET time_zone = '$offset'");
         } catch (PDOException $e) {
             die("Database Connection Failed: " . $e->getMessage());
         }

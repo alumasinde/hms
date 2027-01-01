@@ -39,7 +39,7 @@ class Model
         $stmt = $this->pdo->prepare($sql);
 
         if ($stmt->execute($data)) {
-            return $this->pdo->lastInsertId();
+            return (int)$this->pdo->lastInsertId();
         }
 
         return false;
