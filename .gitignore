@@ -2,4 +2,3 @@ storage/logs/error.log
 .env
 storage/backups/
 storage/documents/
-*.sql
