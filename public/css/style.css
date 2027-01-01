@@ -165,6 +165,8 @@ body {
 /* Main Content */
 .main-content {
     flex: 1;
+    min-width: 0;
+    overflow-x: auto;
     margin-left: 250px;
     padding: 20px;
 }
@@ -681,4 +683,57 @@ body {
 .badge-info {
     background: #17a2b8;
     color: white;
+}
+/* Flash toasts (replaces alert() popups) */
+.flash-toast {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 380px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    opacity: 0;
+    transform: translateX(30px);
+    transition: opacity 0.25s, transform 0.25s;
+}
+
+.flash-toast.flash-show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.flash-toast.flash-hide {
+    opacity: 0;
+    transform: translateX(30px);
+    pointer-events: none;
+}
+
+.flash-success {
+    background: #1e8e4e;
+    color: #fff;
+}
+
+.flash-error {
+    background: #c0392b;
+    color: #fff;
+}
+
+.flash-toast .flash-close {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 0 0 6px;
+    line-height: 1;
+}
+
+.flash-toast .flash-close:hover {
+    color: #fff;
 }

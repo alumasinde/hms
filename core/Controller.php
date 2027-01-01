@@ -27,6 +27,18 @@ class Controller
         require VIEWS_PATH . 'layouts' . DS . 'footer.php';
     }
 
+    protected function plain($view, $data = [])
+    {
+        extract($data);
+
+        $viewfile = VIEWS_PATH . str_replace('.', DS, $view) . '.php';
+        if (!file_exists($viewfile)) {
+            die(" File: " . $viewfile . " Not Found");
+        }
+
+        require $viewfile;
+    }
+
 
     protected function json($data, $statuscode = 200)
     {

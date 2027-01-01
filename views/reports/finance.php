@@ -84,8 +84,9 @@
 .range-tabs { display: flex; gap: 8px; }
 .filter-btn { padding: 7px 14px; border-radius: 20px; background: #e9ecef; color: #495057; text-decoration: none; font-size: 13px; }
 .filter-btn.active { background: #0066cc; color: #fff; }
-.fin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.fin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; }
 .fin-grid h3 { margin-top: 0; }
+.fin-grid .card-body { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th, .table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef1f4; }
 .empty { text-align: center; color: #6c757d; padding: 16px; }

@@ -125,6 +125,6 @@ class PrescriptionController extends Controller
         if (!$prescription) {
             $this->redirect('prescriptions/list');
         }
-        $this->view('prescriptions.print', ['prescription' => $prescription]);
+        $this->plain('prescriptions.print', ['prescription' => $prescription]);
     }
 }

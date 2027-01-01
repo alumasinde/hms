@@ -1,5 +1,4 @@
-<?php $hideSidebar = true;
-?>
+<?php // Rendered via Controller::plain() - standalone document, no app layout. ?>
 
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
