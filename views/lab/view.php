@@ -4,7 +4,10 @@ $statusBadge = [
     'pending' => 'badge-warning', 'collected' => 'badge-info', 'resulted' => 'badge-primary',
     'verified' => 'badge-success', 'rejected' => 'badge-danger'
 ];
-$flagBadge = ['normal' => 'badge-success', 'abnormal' => 'badge-warning', 'critical' => 'badge-danger'];
+$flagBadge = [
+    'normal' => 'badge-success', 'abnormal' => 'badge-warning', 'critical' => 'badge-danger',
+    'positive' => 'badge-danger', 'negative' => 'badge-success', 'indeterminate' => 'badge-info'
+];
 $isLabStaff = Auth::can('manage_lab');
 ?>
 <div class="lab-view-container">
@@ -98,6 +101,9 @@ $isLabStaff = Auth::can('manage_lab');
                                             <option value="normal" <?php echo $item->result_flag === 'normal' ? 'selected' : ''; ?>>Normal</option>
                                             <option value="abnormal" <?php echo $item->result_flag === 'abnormal' ? 'selected' : ''; ?>>Abnormal</option>
                                             <option value="critical" <?php echo $item->result_flag === 'critical' ? 'selected' : ''; ?>>Critical</option>
+                                            <option value="positive" <?php echo $item->result_flag === 'positive' ? 'selected' : ''; ?>>Positive</option>
+                                            <option value="negative" <?php echo $item->result_flag === 'negative' ? 'selected' : ''; ?>>Negative</option>
+                                            <option value="indeterminate" <?php echo $item->result_flag === 'indeterminate' ? 'selected' : ''; ?>>Indeterminate</option>
                                         </select>
                                         <input type="text" name="remarks" placeholder="Remarks" value="<?php echo htmlspecialchars($item->remarks ?? ''); ?>">
                                         <button type="submit" class="btn-sm btn-success"><i class="fas fa-save"></i> Save</button>

@@ -16,7 +16,10 @@ class ReportController extends Controller
             'expiry' => $perm,
             'finance' => $perm,
             'moh705' => $perm,
-            'moh718' => $perm
+            'moh718' => $perm,
+            'moh706' => $perm,
+            'moh717' => $perm,
+            'moh240' => $perm
         ];
     }
 
@@ -354,5 +357,205 @@ class ReportController extends Controller
             }
         }
         return 'Other';
+    }
+
+    /**
+     * MOH 706 - laboratory services summary.
+     * Counts verified items against versioned indicators through
+     * lab_moh_mappings; lines with no mapping stay blank, not zero.
+     */
+    public function moh706()
+    {
+        $orgId = $_SESSION['organization_id'];
+        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from'] ?? '') ? $_GET['from'] : date('Y-m-01');
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '') ? $_GET['to'] : date('Y-m-d');
+        $version = '2020_REV';
+        $pdo = Database::getInstance();
+
+        $indicators = $pdo->prepare(
+            "SELECT * FROM moh_report_indicators
+             WHERE form_code = 'MOH_706' AND form_version = :v AND is_active = 1
+             ORDER BY sort_order"
+        );
+        $indicators->execute(['v' => $version]);
+        $indicators = $indicators->fetchAll();
+
+        $end = date('Y-m-d', strtotime($to . ' +1 day'));
+        $rows = $pdo->prepare(
+            "SELECT m.moh_indicator_id, m.aggregation_rule, m.encounter_filter,
+                    i.id AS item_id, i.result_flag
+             FROM lab_moh_mappings m
+             JOIN lab_request_items i
+               ON (m.lab_test_id IS NULL OR i.lab_test_id = m.lab_test_id)
+             JOIN lab_requests r ON r.id = i.request_id AND r.organization_id = :o2
+             WHERE m.organization_id = :o
+               AND (
+                    (m.aggregation_rule = 'COUNT_REFERRED'
+                        AND i.is_referred_out = 1
+                        AND i.created_at >= :f AND i.created_at < :t)
+                 OR (m.aggregation_rule != 'COUNT_REFERRED'
+                        AND i.status = 'verified' AND i.is_referred_out = 0
+                        AND i.verified_at >= :f2 AND i.verified_at < :t2
+                        AND (m.encounter_filter = 'ALL' OR r.encounter_type = m.encounter_filter))
+               )"
+        );
+        $rows->execute(['o' => $orgId, 'o2' => $orgId, 'f' => $from, 't' => $end, 'f2' => $from, 't2' => $end]);
+
+        $counts = [];
+        foreach ($rows->fetchAll() as $r) {
+            $hit = match ($r->aggregation_rule) {
+                'COUNT_ALL_VERIFIED' => true,
+                'COUNT_POSITIVE' => $r->result_flag === 'positive',
+                'COUNT_ABNORMAL' => in_array($r->result_flag, ['abnormal', 'critical'], true),
+                'COUNT_REFERRED' => true,
+                default => false,
+            };
+            if ($hit) {
+                $counts[$r->moh_indicator_id][$r->item_id] = true;
+            }
+        }
+
+        $sections = [];
+        foreach ($indicators as $ind) {
+            $n = isset($counts[$ind->id]) ? count($counts[$ind->id]) : null;
+            $sections[$ind->section_name][] = (object)[
+                'code' => $ind->indicator_code, 'name' => $ind->indicator_name, 'count' => $n
+            ];
+        }
+
+        if (($_GET['export'] ?? '') === 'csv') {
+            $out = [];
+            foreach ($sections as $sec => $lines) {
+                foreach ($lines as $l) {
+                    $out[] = [$sec, $l->code, $l->name, $l->count === null ? '' : $l->count];
+                }
+            }
+            csv_download("moh706-{$from}-to-{$to}.csv", ['Section', 'Code', 'Indicator', 'Count'], $out);
+        }
+
+        $this->view('reports.moh706', compact('from', 'to', 'sections', 'version'));
+    }
+
+    /**
+     * MOH 717 Section C.1 - lab workload split routine/special x OP/IP,
+     * plus headline workload counts for the rest of the form.
+     */
+    public function moh717()
+    {
+        $orgId = $_SESSION['organization_id'];
+        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from'] ?? '') ? $_GET['from'] : date('Y-m-01');
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '') ? $_GET['to'] : date('Y-m-d');
+        $pdo = Database::getInstance();
+        $end = date('Y-m-d', strtotime($to . ' +1 day'));
+
+        $run = function ($sql, $p) use ($pdo) {
+            $s = $pdo->prepare($sql);
+            $s->execute($p);
+            return $s->fetchAll();
+        };
+
+        $labGrid = $run(
+            "SELECT t.service_tier, r.encounter_type, COUNT(i.id) AS n
+             FROM lab_request_items i
+             JOIN lab_requests r ON r.id = i.request_id
+             JOIN lab_tests t ON t.id = i.lab_test_id
+             WHERE r.organization_id = :o AND i.status = 'verified' AND i.is_referred_out = 0
+               AND i.verified_at >= :f AND i.verified_at < :t
+             GROUP BY t.service_tier, r.encounter_type",
+            ['o' => $orgId, 'f' => $from, 't' => $end]);
+
+        $grid = ['ROUTINE' => ['OUTPATIENT' => 0, 'INPATIENT' => 0],
+                 'SPECIAL' => ['OUTPATIENT' => 0, 'INPATIENT' => 0]];
+        foreach ($labGrid as $g) {
+            if (isset($grid[$g->service_tier][$g->encounter_type])) {
+                $grid[$g->service_tier][$g->encounter_type] = (int)$g->n;
+            }
+        }
+
+        $workload = [
+            'Outpatient visits completed' => $run(
+                "SELECT COUNT(*) AS n FROM visits
+                 WHERE status = 'completed' AND visit_date >= :f AND visit_date < :t",
+                ['f' => $from, 't' => $end])[0]->n,
+            'Admissions' => $run(
+                "SELECT COUNT(*) AS n FROM admissions
+                 WHERE admitted_at >= :f AND admitted_at < :t",
+                ['f' => $from, 't' => $end])[0]->n,
+            'Imaging requests' => $run(
+                "SELECT COUNT(*) AS n FROM imaging_orders
+                 WHERE organization_id = :o AND created_at >= :f AND created_at < :t",
+                ['o' => $orgId, 'f' => $from, 't' => $end])[0]->n,
+        ];
+
+        if (($_GET['export'] ?? '') === 'csv') {
+            $out = [
+                ['Lab tests - routine', $grid['ROUTINE']['OUTPATIENT'], $grid['ROUTINE']['INPATIENT'],
+                 $grid['ROUTINE']['OUTPATIENT'] + $grid['ROUTINE']['INPATIENT']],
+                ['Lab tests - special', $grid['SPECIAL']['OUTPATIENT'], $grid['SPECIAL']['INPATIENT'],
+                 $grid['SPECIAL']['OUTPATIENT'] + $grid['SPECIAL']['INPATIENT']],
+            ];
+            foreach ($workload as $k => $v) { $out[] = [$k, '', '', $v]; }
+            csv_download("moh717-{$from}-to-{$to}.csv", ['Service', 'Outpatient', 'Inpatient', 'Total'], $out);
+        }
+
+        $this->view('reports.moh717', compact('from', 'to', 'grid', 'workload'));
+    }
+
+    /**
+     * MOH 240 - daily laboratory bench register: chronological ledger
+     * of collected items with demographics and outcomes.
+     */
+    public function moh240()
+    {
+        $orgId = $_SESSION['organization_id'];
+        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from'] ?? '') ? $_GET['from'] : date('Y-m-d');
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '') ? $_GET['to'] : date('Y-m-d');
+        $cat = trim($_GET['cat'] ?? '');
+        $pdo = Database::getInstance();
+        $end = date('Y-m-d', strtotime($to . ' +1 day'));
+
+        $cats = $pdo->query(
+            "SELECT DISTINCT department_category FROM lab_tests
+             WHERE department_category IS NOT NULL ORDER BY department_category"
+        )->fetchAll(PDO::FETCH_COLUMN);
+
+        $sql = "SELECT i.daily_lab_serial, i.collected_at, i.status, i.result_value,
+                       i.result_flag, i.is_referred_out, i.referral_lab_name,
+                       t.code AS test_code, t.name AS test_name, t.specimen_type,
+                       t.department_category,
+                       p.patient_no, p.name AS patient_name, p.gender, p.birth_date,
+                       r.request_no, r.encounter_type
+                FROM lab_request_items i
+                JOIN lab_requests r ON r.id = i.request_id
+                JOIN lab_tests t ON t.id = i.lab_test_id
+                JOIN patients p ON p.id = r.patient_id
+                WHERE r.organization_id = :o AND i.created_at >= :f AND i.created_at < :t";
+        $params = ['o' => $orgId, 'f' => $from, 't' => $end];
+        if ($cat !== '' && in_array($cat, $cats, true)) {
+            $sql .= " AND t.department_category = :cat";
+            $params['cat'] = $cat;
+        }
+        $sql .= " ORDER BY i.daily_lab_serial IS NULL, i.daily_lab_serial, i.id";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $entries = $stmt->fetchAll();
+
+        if (($_GET['export'] ?? '') === 'csv') {
+            $out = [];
+            foreach ($entries as $e) {
+                $out[] = [
+                    $e->daily_lab_serial, $e->request_no, $e->patient_no, $e->patient_name,
+                    $e->gender, $e->birth_date, $e->test_name, $e->specimen_type,
+                    $e->result_value, $e->result_flag, $e->status,
+                    $e->is_referred_out ? ($e->referral_lab_name ?: 'external') : '',
+                ];
+            }
+            csv_download("moh240-{$from}-to-{$to}.csv",
+                ['Serial', 'Request', 'Patient no', 'Patient', 'Sex', 'DOB',
+                 'Test', 'Specimen', 'Result', 'Flag', 'Status', 'Referred to'], $out);
+        }
+
+        $this->view('reports.moh240', compact('from', 'to', 'cat', 'cats', 'entries'));
     }
 }

@@ -58,7 +58,7 @@ class LabRequest extends Model
     {
         $stmt = $this->pdo->prepare(
             "SELECT i.*, t.code, t.name AS test_name, t.specimen_type, t.unit,
-                    t.reference_range, t.price,
+                    t.reference_range, t.price, t.department_category,
                     cu.name AS collected_by_name,
                     ru.name AS resulted_by_name,
                     vu.name AS verified_by_name
@@ -98,7 +98,8 @@ class LabRequest extends Model
     public function getItem($itemId)
     {
         $stmt = $this->pdo->prepare(
-            "SELECT i.*, t.name AS test_name, t.unit, t.reference_range
+            "SELECT i.*, t.name AS test_name, t.unit, t.reference_range,
+                    t.department_category
              FROM lab_request_items i
              JOIN lab_tests t ON i.lab_test_id = t.id
              WHERE i.id = :id"

@@ -101,11 +101,17 @@ class LabController extends Controller
 
             $visitId = ($_POST['visit_id'] ?? '') ?: null;
 
+            $admitted = $pdo->prepare(
+                "SELECT 1 FROM admissions WHERE patient_id = :p AND status = 'admitted' LIMIT 1"
+            );
+            $admitted->execute(['p' => $patientId]);
+
             $requestId = $this->requestModel->create([
                 'organization_id' => $orgId,
                 'request_no' => $requestNo,
                 'visit_id' => $visitId,
                 'patient_id' => $patientId,
+                'encounter_type' => $admitted->fetch() ? 'INPATIENT' : 'OUTPATIENT',
                 'doctor_id' => Auth::id(),
                 'priority' => in_array($_POST['priority'] ?? '', ['routine', 'urgent', 'stat'])
                     ? $_POST['priority'] : 'routine',
@@ -169,7 +175,8 @@ class LabController extends Controller
         $this->requestModel->updateItem($itemId, [
             'status' => 'collected',
             'collected_by' => Auth::id(),
-            'collected_at' => date('Y-m-d H:i:s')
+            'collected_at' => date('Y-m-d H:i:s'),
+            'daily_lab_serial' => $this->dailySerial($item)
         ]);
         $this->requestModel->refreshStatus($item->request_id);
         $this->redirect('lab/views/' . $item->request_id);
@@ -190,7 +197,7 @@ class LabController extends Controller
         }
 
         $flag = $_POST['result_flag'] ?? null;
-        if (!in_array($flag, ['normal', 'abnormal', 'critical', null], true)) {
+        if (!in_array($flag, ['normal', 'abnormal', 'critical', 'positive', 'negative', 'indeterminate', null], true)) {
             $flag = null;
         }
 
@@ -273,5 +280,13 @@ class LabController extends Controller
 
         Session::flash('success', 'Result verified');
         $this->redirect('lab/views/' . $item->request_id);
+    }
+
+    /** MOH 240 bench-register serial: DEPT-yymmdd-itemId (e.g. PARA-270101-0004). */
+    private function dailySerial($item)
+    {
+        $cat = strtoupper(preg_replace('/[^A-Z]/', '', (string)($item->department_category ?? 'GEN')));
+        $prefix = substr($cat, 0, 4) ?: 'GEN';
+        return $prefix . '-' . date('ymd') . '-' . str_pad((string)$item->id, 4, '0', STR_PAD_LEFT);
     }
 }
