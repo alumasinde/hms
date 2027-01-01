@@ -196,6 +196,7 @@
                     </tbody>
                 </table>
             </div>
+            <?php require VIEWS_PATH . 'partials' . DS . 'pagination.php'; ?>
         </div>
     </div>
 

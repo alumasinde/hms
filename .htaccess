@@ -3,8 +3,10 @@ Options +FollowSymLinks
 
 RewriteEngine On
 
-# Block direct access to sensitive directories
-RewriteRule ^(config|core|controllers|models|storage|vendor|database|api)/ - [F,L]
+# Block direct access to sensitive directories.
+# NOTE: 'api' is deliberately not listed - /api/v1/* is the public REST
+# surface routed through index.php; the code lives under controllers/api.
+RewriteRule ^(config|core|controllers|models|storage|vendor|database|docs)/ - [F,L]
 
 # If the file or directory does not actually exist
 RewriteCond %{REQUEST_FILENAME} !-f

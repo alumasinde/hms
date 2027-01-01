@@ -240,15 +240,14 @@ class ControlController extends Controller
     public function activityLog()
     {
         $pdo = Database::getInstance();
-        $logs = $pdo->query("
-            SELECT l.*, u.name AS user_name
-            FROM activity_logs l
-            LEFT JOIN users u ON l.user_id = u.id
-            ORDER BY l.created_at DESC
-            LIMIT 200
-        ")->fetchAll();
+        [$logs, $pager] = paginate($pdo,
+            "SELECT l.*, u.name AS user_name
+             FROM activity_logs l
+             LEFT JOIN users u ON l.user_id = u.id
+             ORDER BY l.created_at DESC",
+            [], 50);
 
-        $this->view('control.activity-log', ['logs' => $logs]);
+        $this->view('control.activity-log', ['logs' => $logs, 'pager' => $pager]);
     }
 
     // ==================== Roles & permissions ====================

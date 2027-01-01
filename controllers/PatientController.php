@@ -135,8 +135,12 @@ class PatientController extends Controller
      */
     public function list()
     {
-        // Fetch the patient list
-        $patients = $this->all();
+        // Paginated patient list (25/page) - the stats panel still needs
+        // whole-table counts, which are indexed and cheap
+        [$patients, $pager] = paginate(
+            Database::getInstance(),
+            "SELECT * FROM patients ORDER BY id DESC"
+        );
 
         // Fetch real statistics
         $stats = $this->getPatientStats();
@@ -144,6 +148,7 @@ class PatientController extends Controller
 
         $this->view('patients.list', [
             'patients' => $patients,
+            'pager' => $pager,
             'stats' => $stats,
             'ageDistribution' => $ageDistribution
         ]);

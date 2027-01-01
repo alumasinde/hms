@@ -69,8 +69,10 @@ class ProcurementController extends Controller
     // ---------- Purchase orders ----------
     public function orders()
     {
+        [$orders, $pager] = $this->poModel->getListPage($_SESSION['organization_id']);
         $this->view('procurement.orders', [
-            'orders' => $this->poModel->getList($_SESSION['organization_id'])
+            'orders' => $orders,
+            'pager' => $pager
         ]);
     }
 

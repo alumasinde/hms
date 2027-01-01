@@ -5,7 +5,7 @@ class Invoice extends Model
 {
     protected $table = 'invoices';
 
-    public function getList($orgId, $status = null, $search = null)
+    private function listQuery($orgId, $status = null, $search = null)
     {
         $sql = "SELECT i.*, p.name AS patient_name, p.patient_no,
                        u.name AS created_by_name, ins.name AS insurer_name
@@ -23,10 +23,23 @@ class Invoice extends Model
             $sql .= " AND (i.invoice_no LIKE :q OR p.name LIKE :q OR p.patient_no LIKE :q)";
             $params['q'] = "%$search%";
         }
-        $sql .= " ORDER BY i.created_at DESC LIMIT 200";
-        $stmt = $this->pdo->prepare($sql);
+        $sql .= " ORDER BY i.created_at DESC";
+        return [$sql, $params];
+    }
+
+    public function getList($orgId, $status = null, $search = null)
+    {
+        [$sql, $params] = $this->listQuery($orgId, $status, $search);
+        $stmt = $this->pdo->prepare($sql . " LIMIT 200");
         $stmt->execute($params);
         return $stmt->fetchAll();
+    }
+
+    /** Paginated variant: returns [rows, pager] for views/partials/pagination.php */
+    public function getListPage($orgId, $status = null, $search = null, $per = 25)
+    {
+        [$sql, $params] = $this->listQuery($orgId, $status, $search);
+        return paginate($this->pdo, $sql, $params, $per);
     }
 
     public function getWithDetails($id)

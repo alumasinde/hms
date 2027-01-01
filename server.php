@@ -16,7 +16,7 @@ $path = rawurldecode($path);
 
 // Same protection as .htaccess: block internals and dotfiles (.env etc.).
 $first = explode('/', trim($path, '/'))[0] ?? '';
-$blocked = ['config', 'core', 'controllers', 'models', 'storage', 'vendor', 'database', '.git'];
+$blocked = ['config', 'core', 'controllers', 'models', 'storage', 'vendor', 'database', 'docs', 'tests', '.git'];
 if (in_array($first, $blocked, true) || strpos($first, '.') === 0) {
     http_response_code(403);
     echo 'Forbidden';

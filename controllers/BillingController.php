@@ -126,12 +126,15 @@ class BillingController extends Controller
         $status = $_GET['status'] ?? null;
         $search = trim($_GET['q'] ?? '');
 
+        [$invoices, $pager] = $this->invoiceModel->getListPage(
+            $_SESSION['organization_id'],
+            $status ?: null,
+            $search ?: null
+        );
+
         $this->view('billing.list', [
-            'invoices' => $this->invoiceModel->getList(
-                $_SESSION['organization_id'],
-                $status ?: null,
-                $search ?: null
-            ),
+            'invoices' => $invoices,
+            'pager' => $pager,
             'status' => $status,
             'search' => $search
         ]);
@@ -396,8 +399,12 @@ class BillingController extends Controller
      */
     public function payments()
     {
+        [$payments, $pager] = $this->paymentModel->getRecentPage(
+            $_SESSION['organization_id']
+        );
         $this->view('billing.payments', [
-            'payments' => $this->paymentModel->getRecent($_SESSION['organization_id'])
+            'payments' => $payments,
+            'pager' => $pager
         ]);
     }
 

@@ -5,7 +5,7 @@ class LabRequest extends Model
 {
     protected $table = 'lab_requests';
 
-    public function getWorklist($orgId, $status = null)
+    private function worklistQuery($orgId, $status = null)
     {
         $sql = "SELECT r.*, p.name AS patient_name, p.patient_no,
                        u.name AS doctor_name,
@@ -21,9 +21,22 @@ class LabRequest extends Model
             $params['s'] = $status;
         }
         $sql .= " ORDER BY FIELD(r.priority,'stat','urgent','routine'), r.created_at";
+        return [$sql, $params];
+    }
+
+    public function getWorklist($orgId, $status = null)
+    {
+        [$sql, $params] = $this->worklistQuery($orgId, $status);
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
+    }
+
+    /** Paginated variant: returns [rows, pager] for views/partials/pagination.php */
+    public function getWorklistPage($orgId, $status = null, $per = 25)
+    {
+        [$sql, $params] = $this->worklistQuery($orgId, $status);
+        return paginate($this->pdo, $sql, $params, $per);
     }
 
     public function getWithDetails($id)

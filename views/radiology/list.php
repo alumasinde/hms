@@ -50,6 +50,7 @@ $statuses = ['requested', 'scheduled', 'scanning', 'reported', 'verified', 'canc
                     <?php endif; ?>
                 </tbody>
             </table>
+            <?php require VIEWS_PATH . 'partials' . DS . 'pagination.php'; ?>
         </div>
     </div>
 </div>

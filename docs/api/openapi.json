@@ -1,0 +1,539 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "HIMS REST API",
+    "version": "1.0.0",
+    "description": "Versioned JSON API for the Hospital Information Management System: mobile apps, lab analyzers, insurers, payment providers, reporting platforms and AI agents.\n\nAuth: `Authorization: Bearer <token>` issued under Control > API tokens. Tokens act with the issuing user's permissions, optionally narrowed by a scope list of permission keys. All responses are scoped to the token's organization. Rate limit: token.rate_limit requests/minute (default 240), excess returns 429.\n\nEnvelope: success `{ \"data\": ..., \"meta\": {...} }`, error `{ \"error\": { \"code\": ..., \"message\": ... } }`.\n\nMachine-readable copy of this spec: GET /api/v1/openapi.json (no auth)."
+  },
+  "servers": [{ "url": "{APP_URL}api/v1", "variables": { "APP_URL": { "default": "https://hospital.example.com/" } } }],
+  "security": [{ "bearerAuth": [] }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "description": "API token from Control > API tokens" }
+    },
+    "parameters": {
+      "page": { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+      "perPage": { "name": "per_page", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 100 } },
+      "id": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string", "enum": ["unauthorized", "token_expired", "user_inactive", "forbidden", "not_found", "validation", "validation_failed", "state", "method_not_allowed", "rate_limited", "mpesa_error", "internal_error"] },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      },
+      "Patient": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" }, "patient_no": { "type": "string" }, "name": { "type": "string" },
+          "national_id": { "type": "string", "nullable": true }, "birth_date": { "type": "string", "format": "date" },
+          "gender": { "type": "string", "enum": ["male", "female"] }, "phone": { "type": "string" },
+          "blood_type": { "type": "string", "nullable": true }, "address": { "type": "string", "nullable": true }
+        }
+      },
+      "Visit": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" }, "patient_id": { "type": "integer" }, "doctor_id": { "type": "integer" },
+          "visit_type": { "type": "string", "enum": ["opd", "ipd", "emergency", "review"] },
+          "status": { "type": "string", "enum": ["waiting", "in-progress", "completed", "cancelled"] },
+          "complaint": { "type": "string" }, "diagnosis": { "type": "string", "nullable": true },
+          "visit_date": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Invoice": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" }, "invoice_no": { "type": "string" }, "patient_id": { "type": "integer" },
+          "status": { "type": "string", "enum": ["draft", "open", "partially-paid", "paid", "cancelled", "waived"] },
+          "total": { "type": "number" }, "paid_amount": { "type": "number" }, "balance": { "type": "number" }
+        }
+      },
+      "LisWorklistItem": {
+        "type": "object",
+        "properties": {
+          "item_id": { "type": "integer" }, "request_no": { "type": "string" },
+          "priority": { "type": "string", "enum": ["routine", "urgent", "stat"] },
+          "status": { "type": "string", "enum": ["pending", "collected"] },
+          "test": { "type": "object", "properties": {
+            "code": { "type": "string" }, "name": { "type": "string" },
+            "specimen": { "type": "string", "nullable": true },
+            "unit": { "type": "string", "nullable": true },
+            "reference_range": { "type": "string", "nullable": true }
+          }},
+          "patient": { "type": "object", "properties": {
+            "patient_no": { "type": "string" }, "gender": { "type": "string" }, "age": { "type": "integer", "nullable": true }
+          }}
+        }
+      },
+      "MpesaTransaction": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" }, "invoice_id": { "type": "integer" }, "phone": { "type": "string" },
+          "amount": { "type": "number" }, "checkout_request_id": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "success", "failed", "timeout"] },
+          "mpesa_receipt": { "type": "string", "nullable": true }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": { "description": "Missing/invalid Bearer token", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Forbidden": { "description": "Token lacks the required permission", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "Resource not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    }
+  },
+  "paths": {
+    "/openapi.json": {
+      "get": {
+        "summary": "This OpenAPI specification", "operationId": "getOpenapiSpec",
+        "security": [], "tags": ["meta"],
+        "responses": { "200": { "description": "The OpenAPI 3.0 document", "content": { "application/json": {} } } }
+      }
+    },
+    "/me": {
+      "get": {
+        "summary": "Token + user info", "operationId": "getMe", "tags": ["meta"],
+        "responses": { "200": { "description": "User, organization and effective scopes" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/patients": {
+      "get": {
+        "summary": "List/search patients", "operationId": "listPatients", "tags": ["patients"],
+        "description": "Perm: view_patient_history",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "name, patient_no, national_id or phone" },
+          { "name": "gender", "in": "query", "schema": { "type": "string", "enum": ["male", "female"] } },
+          { "$ref": "#/components/parameters/page" }, { "$ref": "#/components/parameters/perPage" }
+        ],
+        "responses": { "200": { "description": "Paginated patient list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "summary": "Register a patient", "operationId": "createPatient", "tags": ["patients"],
+        "description": "Perm: create_patient. Assigns patient_no atomically.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "required": ["name", "phone"],
+          "properties": {
+            "name": { "type": "string" }, "phone": { "type": "string" }, "national_id": { "type": "string" },
+            "birth_date": { "type": "string", "format": "date" }, "gender": { "type": "string", "enum": ["male", "female"] },
+            "blood_type": { "type": "string" }, "address": { "type": "string" },
+            "county": { "type": "string" }, "sub_county": { "type": "string" }
+          }
+        }}}},
+        "responses": { "201": { "description": "Created patient" }, "422": { "description": "Validation failed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } } }
+      }
+    },
+    "/patients/{id}": {
+      "get": {
+        "summary": "Full patient record", "operationId": "getPatient", "tags": ["patients"],
+        "description": "Perm: view_patient_history. Includes next of kin, allergies, conditions, insurance.",
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Patient record" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "patch": {
+        "summary": "Update demographics", "operationId": "updatePatient", "tags": ["patients"],
+        "description": "Perm: create_patient. Partial update.",
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Patient" } } } },
+        "responses": { "200": { "description": "Updated patient" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/patients/{id}/visits": {
+      "get": {
+        "summary": "Patient visit history", "operationId": "getPatientVisits", "tags": ["patients"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Visit list" } }
+      }
+    },
+    "/patients/{id}/prescriptions": {
+      "get": {
+        "summary": "Patient prescriptions", "operationId": "getPatientPrescriptions", "tags": ["patients"],
+        "description": "Perm: view_prescription",
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Prescription list" } }
+      }
+    },
+    "/visits": {
+      "get": {
+        "summary": "List visits", "operationId": "listVisits", "tags": ["visits"],
+        "description": "Perm: view_patient_history",
+        "parameters": [
+          { "name": "patient_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "date", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "$ref": "#/components/parameters/page" }, { "$ref": "#/components/parameters/perPage" }
+        ],
+        "responses": { "200": { "description": "Paginated visits" } }
+      },
+      "post": {
+        "summary": "Create a visit", "operationId": "createVisit", "tags": ["visits"],
+        "description": "Perm: create_visit. `enqueue` optionally places the patient in a queue stage.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "required": ["patient_id"],
+          "properties": {
+            "patient_id": { "type": "integer" }, "doctor_id": { "type": "integer" },
+            "department_id": { "type": "integer" },
+            "visit_type": { "type": "string", "enum": ["opd", "ipd", "emergency", "review"] },
+            "complaint": { "type": "string" }, "diagnosis": { "type": "string" }, "notes": { "type": "string" },
+            "visit_date": { "type": "string", "format": "date-time" },
+            "enqueue": { "type": "string", "description": "queue stage: triage|consultation|laboratory|radiology|pharmacy|billing" },
+            "priority": { "type": "string", "enum": ["normal", "urgent"] }
+          }
+        }}}},
+        "responses": { "201": { "description": "Created visit" } }
+      }
+    },
+    "/visits/{id}": {
+      "get": {
+        "summary": "Visit detail with prescriptions", "operationId": "getVisit", "tags": ["visits"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Visit" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "patch": {
+        "summary": "Update visit", "operationId": "updateVisit", "tags": ["visits"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Visit" } } } },
+        "responses": { "200": { "description": "Updated visit" } }
+      }
+    },
+    "/appointments": {
+      "get": {
+        "summary": "List appointments", "operationId": "listAppointments", "tags": ["appointments"],
+        "description": "Perm: manage_appointments",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "date", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "patient_id", "in": "query", "schema": { "type": "integer" } },
+          { "$ref": "#/components/parameters/page" }
+        ],
+        "responses": { "200": { "description": "Paginated appointments" } }
+      },
+      "post": {
+        "summary": "Book an appointment", "operationId": "createAppointment", "tags": ["appointments"],
+        "description": "Assigns appointment_no atomically.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "required": ["patient_id", "scheduled_at"],
+          "properties": {
+            "patient_id": { "type": "integer" }, "scheduled_at": { "type": "string", "format": "date-time" },
+            "doctor_id": { "type": "integer" }, "department_id": { "type": "integer" },
+            "reason": { "type": "string" }, "notes": { "type": "string" }
+          }
+        }}}},
+        "responses": { "201": { "description": "Created appointment" } }
+      }
+    },
+    "/appointments/{id}": {
+      "get": {
+        "summary": "Appointment detail", "operationId": "getAppointment", "tags": ["appointments"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Appointment" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "patch": {
+        "summary": "Update appointment", "operationId": "updateAppointment", "tags": ["appointments"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "requestBody": { "content": { "application/json": { "schema": {
+          "type": "object", "properties": {
+            "status": { "type": "string" }, "scheduled_at": { "type": "string", "format": "date-time" },
+            "reason": { "type": "string" }, "notes": { "type": "string" }
+          }
+        }}}},
+        "responses": { "200": { "description": "Updated appointment" } }
+      }
+    },
+    "/prescriptions": {
+      "get": {
+        "summary": "List prescriptions", "operationId": "listPrescriptions", "tags": ["clinical"],
+        "description": "Perm: view_prescription",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "patient_id", "in": "query", "schema": { "type": "integer" } },
+          { "$ref": "#/components/parameters/page" }
+        ],
+        "responses": { "200": { "description": "Paginated prescriptions" } }
+      }
+    },
+    "/prescriptions/{id}": {
+      "get": {
+        "summary": "Prescription with items", "operationId": "getPrescription", "tags": ["clinical"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Prescription detail" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/medicines": {
+      "get": {
+        "summary": "Medicine catalogue with computed stock", "operationId": "listMedicines", "tags": ["pharmacy"],
+        "description": "Perm: manage_medicines",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/page" }
+        ],
+        "responses": { "200": { "description": "Paginated medicines" } }
+      },
+      "post": {
+        "summary": "Add a medicine", "operationId": "createMedicine", "tags": ["pharmacy"],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "required": ["name"],
+          "properties": { "name": { "type": "string" }, "generic_name": { "type": "string" },
+            "category": { "type": "string" }, "unit": { "type": "string" },
+            "unit_price": { "type": "number" }, "reorder_level": { "type": "integer" } }}}}},
+        "responses": { "201": { "description": "Created medicine" } }
+      }
+    },
+    "/medicines/{id}": {
+      "get": {
+        "summary": "Medicine with stock + last 50 movements", "operationId": "getMedicine", "tags": ["pharmacy"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Medicine detail" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/lab-requests": {
+      "get": {
+        "summary": "List lab requests", "operationId": "listLabRequests", "tags": ["laboratory"],
+        "description": "Perm: manage_lab",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "patient_id", "in": "query", "schema": { "type": "integer" } },
+          { "$ref": "#/components/parameters/page" }
+        ],
+        "responses": { "200": { "description": "Paginated lab requests" } }
+      }
+    },
+    "/lab-requests/{id}": {
+      "get": {
+        "summary": "Lab request with items and results", "operationId": "getLabRequest", "tags": ["laboratory"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Lab request detail" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/lis/worklist": {
+      "get": {
+        "summary": "Analyzer worklist", "operationId": "getLisWorklist", "tags": ["lis"],
+        "description": "Perm: lis_interface. Items awaiting analysis (pending/collected), ordered stat > urgent > routine.",
+        "responses": { "200": { "description": "Worklist items", "content": { "application/json": { "schema": {
+          "type": "object", "properties": { "data": { "type": "object", "properties": {
+            "items": { "type": "array", "items": { "$ref": "#/components/schemas/LisWorklistItem" } },
+            "count": { "type": "integer" }}}}
+        }}}}}
+      }
+    },
+    "/lis/results": {
+      "post": {
+        "summary": "Submit analyzer results", "operationId": "postLisResults", "tags": ["lis"],
+        "description": "Perm: lis_interface. Items matched by item_id or test_code within the request. Valid results set items to 'resulted' (a human still verifies). Every POST is audited in lis_messages.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "required": ["request_no", "results"],
+          "properties": {
+            "request_no": { "type": "string" },
+            "analyzer": { "type": "string" },
+            "results": { "type": "array", "items": {
+              "type": "object", "required": ["value"],
+              "properties": {
+                "item_id": { "type": "integer" }, "test_code": { "type": "string" },
+                "value": { "type": "string" },
+                "flag": { "type": "string", "enum": ["normal", "abnormal", "critical"], "default": "normal" },
+                "remarks": { "type": "string" }
+              }}}
+          }
+        }}}},
+        "responses": {
+          "200": { "description": "items_updated + per-item errors; meta.accepted=true when clean" },
+          "404": { "description": "Unknown request_no", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/invoices": {
+      "get": {
+        "summary": "List invoices", "operationId": "listInvoices", "tags": ["billing"],
+        "description": "Perm: manage_billing",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "patient_id", "in": "query", "schema": { "type": "integer" } },
+          { "$ref": "#/components/parameters/page" }
+        ],
+        "responses": { "200": { "description": "Paginated invoices" } }
+      },
+      "post": {
+        "summary": "Create an invoice", "operationId": "createInvoice", "tags": ["billing"],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "required": ["patient_id", "items"],
+          "properties": {
+            "patient_id": { "type": "integer" }, "visit_id": { "type": "integer" },
+            "discount": { "type": "number" }, "notes": { "type": "string" },
+            "payer_insurance_id": { "type": "integer" },
+            "items": { "type": "array", "items": {
+              "type": "object", "required": ["description", "quantity", "unit_price"],
+              "properties": {
+                "description": { "type": "string" }, "quantity": { "type": "number" },
+                "unit_price": { "type": "number" }, "service_id": { "type": "integer" }
+              }}}
+          }
+        }}}},
+        "responses": { "201": { "description": "Created invoice" } }
+      }
+    },
+    "/invoices/{id}": {
+      "get": {
+        "summary": "Invoice with items and allocations", "operationId": "getInvoice", "tags": ["billing"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Invoice detail" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/invoices/{id}/payments": {
+      "post": {
+        "summary": "Record a payment against an invoice", "operationId": "payInvoice", "tags": ["billing"],
+        "description": "Fully-paid invoices auto-advance the patient to checkout.",
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "required": ["amount", "method"],
+          "properties": {
+            "amount": { "type": "number" },
+            "method": { "type": "string", "enum": ["cash", "mpesa", "card", "bank_transfer", "cheque", "insurance", "waiver"] },
+            "transaction_code": { "type": "string" }, "phone": { "type": "string" }, "notes": { "type": "string" }
+          }
+        }}}},
+        "responses": { "201": { "description": "Recorded payment + receipt_no" } }
+      }
+    },
+    "/mpesa": {
+      "get": {
+        "summary": "Recent M-Pesa transactions", "operationId": "listMpesaTransactions", "tags": ["mpesa"],
+        "description": "Perm: manage_billing",
+        "responses": { "200": { "description": "Last 50 transactions", "content": { "application/json": { "schema": {
+          "type": "object", "properties": { "data": { "type": "object", "properties": {
+            "transactions": { "type": "array", "items": { "$ref": "#/components/schemas/MpesaTransaction" } }}}}
+        }}}}}
+      },
+      "post": {
+        "summary": "Initiate an STK push", "operationId": "stkPush", "tags": ["mpesa"],
+        "description": "Perm: manage_billing. Sends the customer prompt; settlement lands via /mpesa/callback or the mpesa.poll cron job.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "required": ["invoice_id", "phone", "amount"],
+          "properties": {
+            "invoice_id": { "type": "integer" }, "phone": { "type": "string", "description": "MSISDN, 07xx/01xx normalized to 254xx" },
+            "amount": { "type": "number" }
+          }
+        }}}},
+        "responses": {
+          "201": { "description": "transaction_id + status pending" },
+          "502": { "description": "Daraja rejected or unreachable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/mpesa/callback": {
+      "post": {
+        "summary": "Daraja STK callback (public)", "operationId": "mpesaCallback", "tags": ["mpesa"],
+        "security": [],
+        "description": "PUBLIC route - no Bearer token (Daraja cannot hold one). Validated by CheckoutRequestID lookup; unknown ids are ignored. Idempotent: repeat callbacks ack without re-settling. On success: records a payments row, allocates to the invoice, refreshes totals, advances a fully paid visit to checkout, fires payment.recorded webhooks.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "properties": {
+            "Body": { "type": "object", "properties": {
+              "stkCallback": { "type": "object", "properties": {
+                "MerchantRequestID": { "type": "string" },
+                "CheckoutRequestID": { "type": "string" },
+                "ResultCode": { "type": "integer" },
+                "ResultDesc": { "type": "string" },
+                "CallbackMetadata": { "type": "object" }
+              }}}}
+          }
+        }}}},
+        "responses": { "200": { "description": "Always acks: {data:{ResultCode:0, ResultDesc:'Accepted'}}" } }
+      }
+    },
+    "/mpesa/status": {
+      "get": {
+        "summary": "Query STK push status", "operationId": "mpesaStatus", "tags": ["mpesa"],
+        "description": "Perm: manage_billing. Polls Daraja and settles locally when the callback cannot reach this server.",
+        "parameters": [{ "name": "checkout_request_id", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "status + mpesa_receipt" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/queue": {
+      "get": {
+        "summary": "Queue board", "operationId": "getQueueBoard", "tags": ["queue"],
+        "description": "Perm: view_queue. Board entries, per-stage counts, now-serving.",
+        "parameters": [
+          { "name": "date", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "stage", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Board state" } }
+      }
+    },
+    "/services": {
+      "get": {
+        "summary": "Service price catalogue", "operationId": "listServices", "tags": ["billing"],
+        "description": "Perm: manage_billing",
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "active", "in": "query", "schema": { "type": "integer", "enum": [0, 1] } }
+        ],
+        "responses": { "200": { "description": "Service list" } }
+      }
+    },
+    "/insurance-claims": {
+      "get": {
+        "summary": "List claims", "operationId": "listClaims", "tags": ["insurance"],
+        "description": "Perm: manage_insurance",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/page" }
+        ],
+        "responses": { "200": { "description": "Paginated claims" } }
+      }
+    },
+    "/insurance-claims/{id}": {
+      "get": {
+        "summary": "Claim detail", "operationId": "getClaim", "tags": ["insurance"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Claim detail" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/reports": {
+      "get": {
+        "summary": "Daily operational report", "operationId": "getDailyReport", "tags": ["reports"],
+        "description": "Perm: view_reports. Visits, revenue, billing, queue mix for a date.",
+        "parameters": [{ "name": "date", "in": "query", "schema": { "type": "string", "format": "date" } }],
+        "responses": { "200": { "description": "Daily aggregates" } }
+      }
+    },
+    "/tokens": {
+      "get": {
+        "summary": "List API tokens", "operationId": "listTokens", "tags": ["tokens"],
+        "description": "Perm: manage_api_tokens. Hashes/secrets are never returned.",
+        "responses": { "200": { "description": "Token list" } }
+      },
+      "post": {
+        "summary": "Issue a token", "operationId": "createToken", "tags": ["tokens"],
+        "description": "Perm: manage_api_tokens. The plaintext token is returned once - store it.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "required": ["name"],
+          "properties": {
+            "name": { "type": "string" }, "user_id": { "type": "integer" },
+            "scopes": { "type": "array", "items": { "type": "string" }, "description": "permission keys; omit for full user permissions" },
+            "rate_limit": { "type": "integer", "default": 240 },
+            "expires_at": { "type": "string", "format": "date-time", "nullable": true }
+          }
+        }}}},
+        "responses": { "201": { "description": "{token} plaintext once + metadata" } }
+      }
+    },
+    "/tokens/{id}": {
+      "delete": {
+        "summary": "Revoke a token", "operationId": "revokeToken", "tags": ["tokens"],
+        "parameters": [{ "$ref": "#/components/parameters/id" }],
+        "responses": { "200": { "description": "Revoked" } }
+      }
+    }
+  },
+  "tags": [
+    { "name": "meta" }, { "name": "patients" }, { "name": "visits" },
+    { "name": "appointments" }, { "name": "clinical" }, { "name": "pharmacy" },
+    { "name": "laboratory" }, { "name": "lis" }, { "name": "billing" },
+    { "name": "mpesa" }, { "name": "queue" }, { "name": "insurance" },
+    { "name": "reports" }, { "name": "tokens" }
+  ]
+}

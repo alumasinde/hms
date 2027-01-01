@@ -31,6 +31,21 @@ class ApiRouter
         'mpesa/callback',
     ];
 
+    /**
+     * Machine-readable OpenAPI spec for client/AI codegen.
+     * Public: it documents the API, it does not expose data.
+     */
+    private static function serveSpec()
+    {
+        $file = ROOT_PATH . 'docs' . DS . 'api' . DS . 'openapi.json';
+        if (!is_file($file)) {
+            self::error(404, 'not_found', 'Spec not installed');
+            return;
+        }
+        header('Content-Type: application/json');
+        readfile($file);
+    }
+
     public static function dispatch(array $segments)
     {
         header('Content-Type: application/json');
@@ -45,6 +60,12 @@ class ApiRouter
         $id = $segments[3] ?? null;
         $action = $segments[4] ?? null;
         $http = $_SERVER['REQUEST_METHOD'];
+
+        // Public spec endpoint: GET /api/v1/openapi.json
+        if ($resource === 'openapi.json' && $http === 'GET') {
+            self::serveSpec();
+            return;
+        }
 
         $pathKey = $resource . '/' . strtolower((string)$id);
         if (!in_array($pathKey, self::$publicPaths, true) && !ApiAuth::authenticate()) {

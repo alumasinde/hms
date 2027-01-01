@@ -156,8 +156,12 @@ class InsuranceController extends Controller
     public function claims()
     {
         $status = $_GET['status'] ?? null;
+        [$claims, $pager] = $this->claimModel->getListPage(
+            $_SESSION['organization_id'], $status ?: null
+        );
         $this->view('insurance.claims', [
-            'claims' => $this->claimModel->getList($_SESSION['organization_id'], $status ?: null),
+            'claims' => $claims,
+            'pager' => $pager,
             'status' => $status
         ]);
     }

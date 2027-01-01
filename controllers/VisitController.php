@@ -132,6 +132,7 @@ class VisitController extends Controller
     public function list()
     {
         $filter = $_GET['filter'] ?? 'all';
+        $pager = null;
 
         switch ($filter) {
             case 'today':
@@ -141,19 +142,17 @@ class VisitController extends Controller
                 $visits = $this->visitModel->getByDoctor(Auth::id());
                 break;
             default:
-                $pdo = Database::getInstance();
-                $stmt = $pdo->query("
-                    SELECT v.*, p.name as patient_name, u.name as doctor_name
-                    FROM visits v
-                    JOIN patients p ON v.patient_id = p.id
-                    JOIN users u ON v.doctor_id = u.id
-                    ORDER BY v.visit_date DESC
-                    LIMIT 50
-                ");
-                $visits = $stmt->fetchAll();
+                [$visits, $pager] = paginate(
+                    Database::getInstance(),
+                    "SELECT v.*, p.name as patient_name, u.name as doctor_name
+                     FROM visits v
+                     JOIN patients p ON v.patient_id = p.id
+                     JOIN users u ON v.doctor_id = u.id
+                     ORDER BY v.visit_date DESC"
+                );
         }
 
-        $this->view('visit.list', ['visits' => $visits, 'filter' => $filter]);
+        $this->view('visit.list', ['visits' => $visits, 'pager' => $pager, 'filter' => $filter]);
     }
 
     /**

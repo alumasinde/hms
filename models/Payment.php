@@ -37,4 +37,20 @@ class Payment extends Model
         $stmt->execute();
         return $stmt->fetchAll();
     }
+
+    /** Paginated variant: returns [rows, pager] for views/partials/pagination.php */
+    public function getRecentPage($orgId, $per = 25)
+    {
+        return paginate(
+            $this->pdo,
+            "SELECT p.*, pt.name AS patient_name, u.name AS received_by_name
+             FROM {$this->table} p
+             LEFT JOIN patients pt ON p.patient_id = pt.id
+             LEFT JOIN users u ON p.received_by = u.id
+             WHERE p.organization_id = :o
+             ORDER BY p.created_at DESC",
+            ['o' => $orgId],
+            $per
+        );
+    }
 }

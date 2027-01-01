@@ -5,7 +5,7 @@ class ImagingOrder extends Model
 {
     protected $table = 'imaging_orders';
 
-    public function getWorklist($orgId, $status = null)
+    private function worklistQuery($orgId, $status = null)
     {
         $sql = "SELECT i.*, p.name AS patient_name, p.patient_no, u.name AS ordered_by_name
                 FROM {$this->table} i
@@ -17,10 +17,23 @@ class ImagingOrder extends Model
             $sql .= " AND i.status = :s";
             $params['s'] = $status;
         }
-        $sql .= " ORDER BY FIELD(i.priority,'stat','urgent','routine'), i.created_at DESC LIMIT 200";
-        $stmt = $this->pdo->prepare($sql);
+        $sql .= " ORDER BY FIELD(i.priority,'stat','urgent','routine'), i.created_at DESC";
+        return [$sql, $params];
+    }
+
+    public function getWorklist($orgId, $status = null)
+    {
+        [$sql, $params] = $this->worklistQuery($orgId, $status);
+        $stmt = $this->pdo->prepare($sql . " LIMIT 200");
         $stmt->execute($params);
         return $stmt->fetchAll();
+    }
+
+    /** Paginated variant: returns [rows, pager] for views/partials/pagination.php */
+    public function getWorklistPage($orgId, $status = null, $per = 25)
+    {
+        [$sql, $params] = $this->worklistQuery($orgId, $status);
+        return paginate($this->pdo, $sql, $params, $per);
     }
 
     public function getWithDetails($id)

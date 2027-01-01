@@ -34,13 +34,14 @@ class LabController extends Controller
     public function list()
     {
         $status = $_GET['status'] ?? null;
-        $requests = $this->requestModel->getWorklist(
+        [$requests, $pager] = $this->requestModel->getWorklistPage(
             $_SESSION['organization_id'],
             $status ?: null
         );
 
         $this->view('lab.list', [
             'requests' => $requests,
+            'pager' => $pager,
             'status' => $status
         ]);
     }

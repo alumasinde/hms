@@ -5,6 +5,9 @@ payment providers, reporting platforms and AI agents.
 
 Base URL: `{APP_URL}api/v1`
 
+Machine-readable spec (OpenAPI 3.0, public): `GET /api/v1/openapi.json` -
+also kept at `docs/api/openapi.json` for codegen tooling.
+
 ## Authentication
 
 All requests need a Bearer token issued under Control → API tokens:
@@ -89,6 +92,25 @@ Token and user info. Always allowed.
 ### Lab requests (perm: `manage_lab`)
 - `GET /lab-requests?status=&patient_id=`
 - `GET /lab-requests/{id}` request with items and results.
+
+### LIS - lab analyzers (perm: `lis_interface`)
+- `GET /lis/worklist` items awaiting analysis (`pending`/`collected`),
+  ordered stat > urgent > routine: `item_id`, `request_no`, test
+  code/name/specimen/reference range, patient identifiers.
+- `POST /lis/results` `{request_no*, analyzer, results: [{item_id|test_code,
+  value*, flag: normal|abnormal|critical, remarks}]}` - items set to
+  `resulted` (human verification still required); every POST is audited in
+  `lis_messages` including rejections.
+
+### M-Pesa Daraja (perm: `manage_billing`)
+- `GET /mpesa` last 50 STK transactions.
+- `POST /mpesa` `{invoice_id*, phone*, amount*}` initiates an STK push,
+  returns `transaction_id` + status `pending`.
+- `GET /mpesa/status?checkout_request_id=` polls Daraja and settles locally
+  (for deployments Daraja cannot reach).
+- `POST /mpesa/callback` **public** - Daraja STK callback, validated by
+  CheckoutRequestID lookup; idempotent. On success: payment + allocation +
+  totals refresh + checkout advance + `payment.recorded` webhook.
 
 ### Invoices and payments (perm: `manage_billing`)
 - `GET /invoices?status=&patient_id=`

@@ -148,3 +148,30 @@ function validateId($id, $redirectUrl = null)
     }
     return (int)$id;
 }
+
+/**
+ * Page through a SELECT statement. The base SQL must not contain LIMIT;
+ * ORDER BY is fine (it is wrapped for the count query).
+ *
+ * Reads ?page=N from the request. Returns [rows, pager] where $pager is
+ * ['page','per','total','pages'] - pass it to the view and render
+ * views/partials/pagination.php.
+ */
+function paginate(PDO $pdo, $sql, array $params = [], $perPage = 25)
+{
+    $per = min(100, max(5, (int)$perPage));
+    $page = max(1, (int)($_GET['page'] ?? 1));
+
+    $cs = $pdo->prepare("SELECT COUNT(*) AS c FROM ($sql) AS _pg");
+    $cs->execute($params);
+    $total = (int)$cs->fetch()->c;
+
+    $pages = max(1, (int)ceil($total / $per));
+    $page = min($page, $pages);
+    $offset = ($page - 1) * $per;
+
+    $stmt = $pdo->prepare($sql . " LIMIT $per OFFSET $offset");
+    $stmt->execute($params);
+
+    return [$stmt->fetchAll(), compact('page', 'per', 'total', 'pages')];
+}

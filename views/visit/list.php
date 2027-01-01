@@ -74,6 +74,7 @@
             <?php endif; ?>
         </div>
     </div>
+        <?php require VIEWS_PATH . 'partials' . DS . 'pagination.php'; ?>
 </div>
 
 <script>

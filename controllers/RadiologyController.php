@@ -32,8 +32,12 @@ class RadiologyController extends Controller
     public function list()
     {
         $status = $_GET['status'] ?? null;
+        [$orders, $pager] = $this->orderModel->getWorklistPage(
+            $_SESSION['organization_id'], $status ?: null
+        );
         $this->view('radiology.list', [
-            'orders' => $this->orderModel->getWorklist($_SESSION['organization_id'], $status ?: null),
+            'orders' => $orders,
+            'pager' => $pager,
             'status' => $status,
         ]);
     }

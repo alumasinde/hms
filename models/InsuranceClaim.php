@@ -5,7 +5,7 @@ class InsuranceClaim extends Model
 {
     protected $table = 'insurance_claims';
 
-    public function getList($orgId, $status = null)
+    private function listQuery($orgId, $status = null)
     {
         $sql = "SELECT c.*, p.name AS patient_name, p.patient_no,
                        i.name AS insurer_name, inv.invoice_no
@@ -19,10 +19,23 @@ class InsuranceClaim extends Model
             $sql .= " AND c.status = :s";
             $params['s'] = $status;
         }
-        $sql .= " ORDER BY c.created_at DESC LIMIT 200";
-        $stmt = $this->pdo->prepare($sql);
+        $sql .= " ORDER BY c.created_at DESC";
+        return [$sql, $params];
+    }
+
+    public function getList($orgId, $status = null)
+    {
+        [$sql, $params] = $this->listQuery($orgId, $status);
+        $stmt = $this->pdo->prepare($sql . " LIMIT 200");
         $stmt->execute($params);
         return $stmt->fetchAll();
+    }
+
+    /** Paginated variant: returns [rows, pager] for views/partials/pagination.php */
+    public function getListPage($orgId, $status = null, $per = 25)
+    {
+        [$sql, $params] = $this->listQuery($orgId, $status);
+        return paginate($this->pdo, $sql, $params, $per);
     }
 
     public function getWithDetails($id)
