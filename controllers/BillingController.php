@@ -30,8 +30,92 @@ class BillingController extends Controller
             'services'      => $billing,
             'storeService'  => $billing,
             'updateService' => $billing,
-            'payments'      => $billing
+            'payments'      => $billing,
+            'stkPush'       => $billing,
+            'mpesaStatus'   => $billing
         ];
+    }
+
+    /**
+     * Send an M-Pesa STK push to the payer's phone for this invoice.
+     */
+    public function stkPush($id)
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('billing/list');
+        }
+        $id = validateId($id, 'billing/list');
+        $invoice = $this->invoiceModel->find($id);
+
+        if (!$invoice || in_array($invoice->status, ['paid', 'cancelled', 'waived'])) {
+            Session::flash('error', 'Invoice cannot accept payments');
+            $this->redirect('billing/list');
+            return;
+        }
+        if (!Mpesa::isConfigured()) {
+            Session::flash('error', 'M-Pesa Daraja is not configured (see docs/integrations.md)');
+            $this->redirect('billing/views/' . $id);
+            return;
+        }
+
+        $phone = trim($_POST['phone'] ?? '');
+        $amount = (float)($_POST['amount'] ?? $invoice->balance);
+        if ($phone === '' || $amount <= 0 || $amount > (float)$invoice->balance + 0.001) {
+            Session::flash('error', 'A phone number and a valid amount are required');
+            $this->redirect('billing/views/' . $id);
+            return;
+        }
+
+        try {
+            Mpesa::stkPush($id, $phone, $amount, $_SESSION['organization_id'], Auth::id());
+            Session::flash('success', 'STK push sent. The payer will see a phone prompt.');
+        } catch (Exception $e) {
+            Session::flash('error', 'STK push failed: ' . $e->getMessage());
+        }
+        $this->redirect('billing/views/' . $id);
+    }
+
+    /**
+     * Poll a pending STK transaction and settle it if Daraja confirms.
+     * Used when the public callback URL cannot reach this server.
+     */
+    public function mpesaStatus($txnId)
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('billing/list');
+        }
+        $txnId = validateId($txnId, 'billing/list');
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare("SELECT * FROM mpesa_transactions WHERE id = :i");
+        $stmt->execute(['i' => $txnId]);
+        $txn = $stmt->fetch();
+        if (!$txn) {
+            Session::flash('error', 'Unknown transaction');
+            $this->redirect('billing/list');
+            return;
+        }
+
+        if ($txn->status === 'pending') {
+            try {
+                $q = Mpesa::stkQuery($txn->checkout_request_id);
+                if ((string)($q['ResultCode'] ?? '') === '0') {
+                    Mpesa::handleCallback(['Body' => ['stkCallback' => [
+                        'CheckoutRequestID' => $txn->checkout_request_id,
+                        'ResultCode' => 0,
+                        'ResultDesc' => $q['ResultDesc'] ?? 'Success',
+                        'CallbackMetadata' => ['Item' => []],
+                    ]]]);
+                    Session::flash('success', 'Payment confirmed and applied to the invoice');
+                } else {
+                    Session::flash('error', 'Still pending: ' . ($q['ResultDesc'] ?? 'awaiting customer'));
+                }
+            } catch (Exception $e) {
+                Session::flash('error', 'Status check failed: ' . $e->getMessage());
+            }
+        } else {
+            Session::flash('info', 'Transaction is already ' . $txn->status);
+        }
+        $this->redirect('billing/views/' . $txn->invoice_id);
     }
 
     /**
@@ -188,7 +272,10 @@ class BillingController extends Controller
         $this->view('billing.view', [
             'invoice' => $invoice,
             'items' => $this->invoiceModel->getItems($id),
-            'payments' => $this->invoiceModel->getPayments($id)
+            'payments' => $this->invoiceModel->getPayments($id),
+            'mpesaTxns' => Database::getInstance()->query(
+                "SELECT * FROM mpesa_transactions WHERE invoice_id = " . (int)$id . " ORDER BY id DESC"
+            )->fetchAll()
         ]);
     }
 
@@ -264,6 +351,16 @@ class BillingController extends Controller
                 'patient_id' => (int)$invoice->patient_id,
             ]);
             Session::flash('success', "Payment recorded: receipt $receiptNo");
+            if (setting('sms_receipts', '0') === '1') {
+                $pat = $pdo->prepare("SELECT phone FROM patients WHERE id = :p");
+                $pat->execute(['p' => $invoice->patient_id]);
+                $phone = $pat->fetchColumn();
+                if ($phone) {
+                    Sms::send($phone,
+                        "Payment of KES {$amount} received. Receipt {$receiptNo}.",
+                        $orgId, 'Payment receipt');
+                }
+            }
         } catch (Exception $e) {
             $pdo->rollBack();
             error_log('Payment error: ' . $e->getMessage());

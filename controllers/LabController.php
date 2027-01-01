@@ -251,6 +251,18 @@ class LabController extends Controller
             Webhook::dispatch($_SESSION['organization_id'], 'lab.request.verified',
                 ['request_id' => $request->id, 'request_no' => $request->request_no,
                  'patient_id' => $request->patient_id]);
+            if (setting('sms_lab_results', '0') === '1') {
+                $pat = Database::getInstance()->prepare(
+                    "SELECT phone FROM patients WHERE id = :p"
+                );
+                $pat->execute(['p' => $request->patient_id]);
+                $phone = $pat->fetchColumn();
+                if ($phone) {
+                    Sms::send($phone,
+                        'Your lab results are ready. Please visit the hospital for review.',
+                        $_SESSION['organization_id'], 'Lab results ready');
+                }
+            }
         }
         if ($request && $request->status === 'verified' && $request->visit_id) {
             $queue = new QueueEntry();

@@ -29,27 +29,21 @@ class DocumentCounter extends Model
         $base = self::$bases[$docType] ?? strtoupper(substr($docType, 0, 3));
         $prefix = $base . '-' . date('Y');
 
-        $stmt = $this->pdo->prepare(
-            "SELECT * FROM {$this->table}
-             WHERE doc_type = :dt AND organization_id = :o
-             FOR UPDATE"
-        );
-        $stmt->execute(['dt' => $docType, 'o' => $orgId]);
-        $row = $stmt->fetch();
+        // Atomic counter: INSERT IGNORE creates the row once, then the
+        // UPDATE's row lock serializes concurrent increments. Each caller
+        // reads back its own value via per-connection LAST_INSERT_ID().
+        // Works with or without an open transaction.
+        $this->pdo->prepare(
+            "INSERT IGNORE INTO {$this->table} (organization_id, doc_type, prefix, last_number)
+             VALUES (:o, :dt, :p, 0)"
+        )->execute(['o' => $orgId, 'dt' => $docType, 'p' => $prefix]);
+        $this->pdo->prepare(
+            "UPDATE {$this->table}
+             SET last_number = LAST_INSERT_ID(last_number + 1)
+             WHERE organization_id = :o AND doc_type = :dt"
+        )->execute(['o' => $orgId, 'dt' => $docType]);
 
-        if (!$row) {
-            $this->pdo->prepare(
-                "INSERT INTO {$this->table} (organization_id, doc_type, prefix, last_number)
-                 VALUES (:o, :dt, :p, 1)"
-            )->execute(['o' => $orgId, 'dt' => $docType, 'p' => $prefix]);
-            $num = 1;
-        } else {
-            $num = (int)$row->last_number + 1;
-            $this->pdo->prepare(
-                "UPDATE {$this->table} SET last_number = :n WHERE id = :id"
-            )->execute(['n' => $num, 'id' => $row->id]);
-            $prefix = $row->prefix;
-        }
+        $num = (int)$this->pdo->query("SELECT LAST_INSERT_ID()")->fetchColumn();
 
         return $prefix . '-' . str_pad($num, 4, '0', STR_PAD_LEFT);
     }

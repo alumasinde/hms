@@ -83,6 +83,7 @@ class JobQueue
             ['type' => 'appointments.reminders', 'hour' => 6],
             ['type' => 'inventory.digests', 'hour' => 7],
             ['type' => 'webhooks.deliver', 'every_minutes' => 5],
+            ['type' => 'mpesa.poll', 'every_minutes' => 2],
             ['type' => 'reports.daily', 'hour' => 18],
         ];
         foreach ($recurring as $r) {

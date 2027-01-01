@@ -58,6 +58,8 @@ $navGroups = [
             ['perm' => 'manage_billing',   'url' => 'billing/list',     'icon' => 'fa-file-invoice-dollar', 'label' => 'Billing'],
             ['perm' => 'manage_insurance', 'url' => 'insurance/claims', 'icon' => 'fa-shield-alt',          'label' => 'Insurance & Claims'],
             ['perm' => 'view_reports',     'url' => 'report/finance',   'icon' => 'fa-chart-line',          'label' => 'Finance report'],
+            ['perm' => 'view_reports',     'url' => 'report/moh705',    'icon' => 'fa-file-medical',        'label' => 'MOH 705 morbidity'],
+            ['perm' => 'view_reports',     'url' => 'report/moh718',    'icon' => 'fa-vial',                'label' => 'MOH 718 lab workload'],
         ],
     ],
     [

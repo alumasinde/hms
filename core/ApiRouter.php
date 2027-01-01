@@ -20,6 +20,15 @@ class ApiRouter
         'insurance-claims' => 'ApiV1InsuranceClaims',
         'reports' => 'ApiV1Reports',
         'tokens' => 'ApiV1Tokens',
+        'lis' => 'ApiV1Lis',
+        'mpesa' => 'ApiV1Mpesa',
+    ];
+
+    // "resource/action" paths reachable without Bearer auth. Third-party
+    // callbacks (Daraja) cannot hold our tokens; the handler must validate
+    // the payload against known transaction ids instead.
+    private static $publicPaths = [
+        'mpesa/callback',
     ];
 
     public static function dispatch(array $segments)
@@ -32,14 +41,15 @@ class ApiRouter
             return;
         }
 
-        if (!ApiAuth::authenticate()) {
-            return;
-        }
-
         $resource = strtolower($segments[2] ?? '');
         $id = $segments[3] ?? null;
         $action = $segments[4] ?? null;
         $http = $_SERVER['REQUEST_METHOD'];
+
+        $pathKey = $resource . '/' . strtolower((string)$id);
+        if (!in_array($pathKey, self::$publicPaths, true) && !ApiAuth::authenticate()) {
+            return;
+        }
 
         $class = self::$resources[$resource] ?? null;
         if ($class === null || !class_exists($class)) {
@@ -70,6 +80,17 @@ class ApiRouter
                     return;
                 }
                 $controller->$method((int)$id);
+                return;
+            }
+
+            // Named collection actions: POST /lis/results -> postResults()
+            if ($id !== null && !is_numeric($id)) {
+                $method = strtolower($http) . ucfirst($id);
+                if (!method_exists($controller, $method) || strpos($method, '_') === 0) {
+                    self::error(404, 'not_found', 'Unknown action');
+                    return;
+                }
+                $controller->$method();
                 return;
             }
 

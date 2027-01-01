@@ -385,8 +385,14 @@ class ControlController extends Controller
         $allowed = [
             'facility_name', 'facility_phone', 'facility_email',
             'facility_address', 'default_consultation_fee',
-            'appointment_reminder_hours', 'low_stock_digest'
+            'appointment_reminder_hours',
+            'sms_gateway', 'sms_username', 'sms_sender_id', 'sms_from',
+            'mpesa_env', 'mpesa_shortcode',
         ];
+        $checkboxes = ['low_stock_digest', 'sms_receipts', 'sms_lab_results', 'sms_reminders'];
+        // Secrets: only overwritten when a non-empty value is submitted
+        $secrets = ['sms_api_key', 'mpesa_consumer_key', 'mpesa_consumer_secret', 'mpesa_passkey',
+                    'smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass'];
 
         $pdo = Database::getInstance();
         $stmt = $pdo->prepare(
@@ -396,6 +402,16 @@ class ControlController extends Controller
         $saved = 0;
         foreach ($allowed as $key) {
             if (array_key_exists($key, $_POST)) {
+                $stmt->execute(['k' => $key, 'v' => trim((string)$_POST[$key])]);
+                $saved++;
+            }
+        }
+        foreach ($checkboxes as $key) {
+            $stmt->execute(['k' => $key, 'v' => isset($_POST[$key]) ? '1' : '0']);
+            $saved++;
+        }
+        foreach ($secrets as $key) {
+            if (array_key_exists($key, $_POST) && trim((string)$_POST[$key]) !== '') {
                 $stmt->execute(['k' => $key, 'v' => trim((string)$_POST[$key])]);
                 $saved++;
             }

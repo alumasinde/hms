@@ -158,18 +158,31 @@ class QueueEntry extends Model
         }
         if (!$departmentId) $departmentId = $visit->department_id ?: 1;
 
+        // Two users can read the same MAX(queue_no) concurrently; the
+        // uq_queue_no unique key rejects the loser with SQLSTATE 23000.
+        // Recompute and retry rather than surfacing a raw error.
         $date = date('Y-m-d');
-        $entryId = $this->create([
-            'organization_id' => $orgId,
-            'patient_id' => $visit->patient_id,
-            'visit_id' => $visitId,
-            'department_id' => $departmentId,
-            'queue_no' => $this->nextQueueNo($orgId, $departmentId, $date),
-            'queue_date' => $date,
-            'stage' => $toStage,
-            'priority' => $priority,
-            'status' => 'waiting'
-        ]);
+        $entryId = null;
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            try {
+                $entryId = $this->create([
+                    'organization_id' => $orgId,
+                    'patient_id' => $visit->patient_id,
+                    'visit_id' => $visitId,
+                    'department_id' => $departmentId,
+                    'queue_no' => $this->nextQueueNo($orgId, $departmentId, $date),
+                    'queue_date' => $date,
+                    'stage' => $toStage,
+                    'priority' => $priority,
+                    'status' => 'waiting'
+                ]);
+                break;
+            } catch (PDOException $e) {
+                if ($e->getCode() !== '23000' || $attempt === 3) {
+                    throw $e;
+                }
+            }
+        }
 
         // Reaching billing auto-drafts an invoice from the visit's charges
         if ($entryId && $toStage === 'billing') {

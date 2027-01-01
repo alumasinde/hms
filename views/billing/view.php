@@ -128,6 +128,50 @@ $canPay = in_array($invoice->status, ['open', 'partially-paid']);
                 </form>
             </div>
         </div>
+
+        <div class="card">
+            <div class="card-header"><h3><i class="fas fa-mobile-alt"></i> M-Pesa STK push</h3></div>
+            <div class="card-body">
+                <form method="POST" action="<?php echo BASE_URL; ?>billing/stkPush/<?php echo $invoice->id; ?>" class="pay-form">
+                    <?php echo csrf_field(); ?>
+                    <div class="form-group">
+                        <label>Payer phone</label>
+                        <input type="text" name="phone" placeholder="07XXXXXXXX" maxlength="20" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Amount (KES)</label>
+                        <input type="number" step="0.01" min="1" max="<?php echo $invoice->balance; ?>"
+                               name="amount" value="<?php echo number_format($invoice->balance, 2, '.', ''); ?>" required>
+                    </div>
+                    <div class="form-group btn-cell">
+                        <button type="submit" class="btn-submit"><i class="fas fa-paper-plane"></i> Send STK push</button>
+                    </div>
+                </form>
+                <?php if (!empty($mpesaTxns)): ?>
+                    <table class="items-table" style="margin-top:12px">
+                        <thead><tr><th>Phone</th><th>Amount</th><th>Status</th><th>Receipt</th><th></th></tr></thead>
+                        <tbody>
+                            <?php foreach ($mpesaTxns as $t): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($t->phone); ?></td>
+                                    <td><?php echo number_format($t->amount, 2); ?></td>
+                                    <td><span class="badge <?php echo $t->status === 'success' ? 'paid' : ($t->status === 'pending' ? 'open' : 'cancelled'); ?>"><?php echo ucfirst($t->status); ?></span></td>
+                                    <td><?php echo htmlspecialchars($t->mpesa_receipt ?? '-'); ?></td>
+                                    <td>
+                                        <?php if ($t->status === 'pending'): ?>
+                                            <form method="POST" action="<?php echo BASE_URL; ?>billing/mpesaStatus/<?php echo $t->id; ?>" style="display:inline">
+                                                <?php echo csrf_field(); ?>
+                                                <button type="submit" class="btn-alt" style="padding:4px 10px;font-size:12px">Check status</button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </div>
+        </div>
     <?php endif; ?>
 
     <?php if (!empty($payments)): ?>

@@ -14,7 +14,9 @@ class ReportController extends Controller
             'movements' => $perm,
             'lowStock' => $perm,
             'expiry' => $perm,
-            'finance' => $perm
+            'finance' => $perm,
+            'moh705' => $perm,
+            'moh718' => $perm
         ];
     }
 
@@ -194,5 +196,126 @@ class ReportController extends Controller
             'claims' => $claims,
             'topPayers' => $topPayers,
         ]);
+    }
+
+    /**
+     * MOH 705 style daily outpatient morbidity summary:
+     * diagnosis grouped into disease buckets by age band, sex and attendance type.
+     */
+    public function moh705()
+    {
+        $orgId = $_SESSION['organization_id'];
+        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from'] ?? '') ? $_GET['from'] : date('Y-m-01');
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '') ? $_GET['to'] : date('Y-m-d');
+
+        $buckets = self::diseaseBuckets();
+        $bands = ['<5', '5-14', '15-44', '45-59', '60+'];
+
+        // rows[bucket][new|revisit][band][M|F] counts
+        $rows = [];
+        foreach ($buckets as $label => $kw) {
+            foreach (['new', 'revisit'] as $att) {
+                foreach ($bands as $b) {
+                    $rows[$label][$att][$b] = ['M' => 0, 'F' => 0];
+                }
+            }
+        }
+
+        // visits/patients are not org-scoped (single-site data model)
+        $stmt = Database::getInstance()->prepare(
+            "SELECT v.diagnosis, v.visit_date, p.gender, p.birth_date,
+                    (SELECT COUNT(*) FROM visits v2
+                     WHERE v2.patient_id = v.patient_id AND v2.visit_date < v.visit_date) AS prior
+             FROM visits v JOIN patients p ON p.id = v.patient_id
+             WHERE v.status = 'completed' AND v.diagnosis IS NOT NULL
+               AND v.visit_date >= :f AND v.visit_date < DATE_ADD(:t, INTERVAL 1 DAY)"
+        );
+        $stmt->execute(['f' => $from, 't' => $to]);
+
+        $total = ['new' => 0, 'revisit' => 0];
+        foreach ($stmt->fetchAll() as $v) {
+            $label = self::bucketFor($v->diagnosis, $buckets);
+            $age = $v->birth_date ? (int)floor((time() - strtotime($v->birth_date)) / 31557600) : null;
+            $band = $age === null ? '15-44'
+                : ($age < 5 ? '<5' : ($age < 15 ? '5-14' : ($age < 45 ? '15-44' : ($age < 60 ? '45-59' : '60+'))));
+            $sex = in_array($v->gender, ['male', 'female'], true) ? ($v->gender === 'male' ? 'M' : 'F') : 'M';
+            $att = ((int)$v->prior === 0) ? 'new' : 'revisit';
+            $rows[$label][$att][$band][$sex]++;
+            $total[$att]++;
+        }
+
+        $this->view('reports.moh705', compact('from', 'to', 'rows', 'bands', 'total'));
+    }
+
+    /** MOH 718 style lab workload: tests performed, positivity/abnormality flags. */
+    public function moh718()
+    {
+        $orgId = $_SESSION['organization_id'];
+        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from'] ?? '') ? $_GET['from'] : date('Y-m-01');
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '') ? $_GET['to'] : date('Y-m-d');
+        $pdo = Database::getInstance();
+
+        $run = function ($sql, $p) use ($pdo) {
+            $s = $pdo->prepare($sql);
+            $s->execute($p);
+            return $s->fetchAll();
+        };
+        $p = ['o' => $orgId, 'f' => $from, 't' => date('Y-m-d', strtotime($to . ' +1 day'))];
+
+        $byTest = $run(
+            "SELECT t.code, t.name,
+                    COUNT(i.id) AS done,
+                    SUM(i.status IN ('resulted','verified')) AS resulted,
+                    SUM(i.result_flag = 'normal') AS normal,
+                    SUM(i.result_flag = 'abnormal') AS abnormal,
+                    SUM(i.result_flag = 'critical') AS critical
+             FROM lab_request_items i
+             JOIN lab_tests t ON t.id = i.lab_test_id
+             JOIN lab_requests r ON r.id = i.request_id
+             WHERE r.organization_id = :o AND r.created_at >= :f AND r.created_at < :t
+             GROUP BY t.id ORDER BY done DESC", $p);
+
+        $byDay = $run(
+            "SELECT DATE(r.created_at) AS day, COUNT(i.id) AS tests
+             FROM lab_request_items i JOIN lab_requests r ON r.id = i.request_id
+             WHERE r.organization_id = :o AND r.created_at >= :f AND r.created_at < :t
+             GROUP BY DATE(r.created_at) ORDER BY day DESC", $p);
+
+        $this->view('reports.moh718', compact('from', 'to', 'byTest', 'byDay'));
+    }
+
+    private static function diseaseBuckets()
+    {
+        return [
+            'Malaria' => ['malaria'],
+            'Pneumonia' => ['pneumonia', 'pneumonic'],
+            'Respiratory (URTI/LRTI)' => ['urti', 'lrti', 'respirat', 'cough', 'flu', 'bronch', 'asthma', 'pharyng', 'tonsill', 'sinus'],
+            'Diarrhoea/gastroenteritis' => ['diarrh', 'gastro', 'vomit', 'dysentery', 'cholera'],
+            'Urinary tract infection' => ['uti', 'urinary', 'cystitis'],
+            'Hypertension' => ['hypertens', 'htn', 'blood pressure'],
+            'Diabetes' => ['diabet', 'dm type'],
+            'Skin conditions' => ['skin', 'rash', 'dermat', 'eczema', 'scabies', 'fungal'],
+            'Injuries/trauma' => ['injur', 'trauma', 'wound', 'fracture', 'laceration', 'burn', 'cut', 'assault'],
+            'Eye conditions' => ['eye', 'conjuncti', 'cataract'],
+            'Ear/nose/throat' => ['ear', 'otitis', 'nose', 'epistaxis', 'ent '],
+            'Dental conditions' => ['dental', 'tooth', 'teeth', 'caries', 'gum'],
+            'Reproductive/obstetric' => ['preg', 'obstet', 'antenatal', 'anc', 'gynae', 'labour', 'delivery', 'abortion', 'std', 'sti'],
+            'Typhoid' => ['typhoid', 'enteric'],
+            'Worms/parasites' => ['worm', 'parasite', 'bilharz'],
+            'Mental health' => ['depress', 'anxiet', 'mental', 'schizo', 'epilep', 'convuls', 'seizure'],
+            'Other' => [],
+        ];
+    }
+
+    private static function bucketFor($diagnosis, $buckets)
+    {
+        $d = strtolower((string)$diagnosis);
+        foreach ($buckets as $label => $keywords) {
+            if ($label === 'Other') continue;
+            foreach ($keywords as $kw) {
+                if (strpos($d, $kw) !== false) return $label;
+            }
+        }
+        return 'Other';
     }
 }

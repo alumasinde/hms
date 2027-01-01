@@ -47,7 +47,7 @@ function job_appointment_reminders()
     $hours = (int)setting('appointment_reminder_hours', '24') ?: 24;
 
     $rows = $pdo->prepare(
-        "SELECT a.*, p.name AS patient_name FROM appointments a
+        "SELECT a.*, p.name AS patient_name, p.phone AS patient_phone FROM appointments a
          JOIN patients p ON a.patient_id = p.id
          WHERE a.status = 'scheduled' AND a.reminder_sent = 0
            AND a.scheduled_at BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL :h HOUR)"
@@ -55,15 +55,33 @@ function job_appointment_reminders()
     $rows->execute(['h' => $hours]);
 
     $sent = 0;
+    $sms = setting('sms_reminders', '0') === '1';
+    $facility = setting('facility_name', 'the hospital');
     $mark = $pdo->prepare("UPDATE appointments SET reminder_sent = 1 WHERE id = :id");
     foreach ($rows->fetchAll() as $a) {
+        $when = date('d M Y H:i', strtotime($a->scheduled_at));
         Notify::send($a->organization_id, 'Appointment reminder',
             $a->patient_name . ' · ' . date('d M H:i', strtotime($a->scheduled_at)),
             ['perm' => 'manage_appointments', 'type' => 'info', 'link' => 'appointment/list']);
+        if ($sms && !empty($a->patient_phone)) {
+            Sms::send($a->patient_phone,
+                "Dear {$a->patient_name}, reminder: appointment at {$facility} on {$when}.",
+                $a->organization_id, 'Appointment reminder');
+        }
         $mark->execute(['id' => $a->id]);
         $sent++;
     }
     return $sent;
+}
+
+/** Settle/cancel pending M-Pesa STK pushes (callback-unreachable sites). */
+function job_mpesa_poll()
+{
+    if (!Mpesa::isConfigured()) {
+        return 'not configured';
+    }
+    $r = Mpesa::pollPending(90);
+    return "settled={$r['settled']} failed={$r['failed']} pending={$r['pending']}";
 }
 
 /**
@@ -157,6 +175,7 @@ $HANDLERS = [
     'webhooks.deliver' => 'job_webhooks',
     'reports.daily' => 'job_reports_daily',
     'system.backup' => 'job_backup',
+    'mpesa.poll' => 'job_mpesa_poll',
 ];
 
 // -------------------- runner --------------------
@@ -190,6 +209,7 @@ function runOnce($handlers)
         if (!empty($payload['recurring'])) {
             $next = match ($job->type) {
                 'webhooks.deliver' => date('Y-m-d H:i:s', time() + 300),
+                'mpesa.poll' => date('Y-m-d H:i:s', time() + 120),
                 default => date('Y-m-d H:i:s', strtotime('tomorrow ' . '06:00')),
             };
             JobQueue::enqueue($job->type, ['recurring' => true], $next, $job->organization_id);

@@ -48,6 +48,68 @@
                         Send a daily low-stock digest notification to inventory managers
                     </label>
                 </div>
+
+                <h3 class="section-title">SMS gateway</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Gateway</label>
+                        <input type="text" name="sms_gateway" placeholder="africastalking or twilio"
+                               value="<?php echo htmlspecialchars($settings['sms_gateway'] ?? ''); ?>" maxlength="40">
+                    </div>
+                    <div class="form-group">
+                        <label>Sender ID / From number</label>
+                        <input type="text" name="sms_sender_id" placeholder="e.g. HOSPITAL"
+                               value="<?php echo htmlspecialchars($settings['sms_sender_id'] ?? ''); ?>" maxlength="30">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>API key</label>
+                        <input type="password" name="sms_api_key" placeholder="<?php echo !empty($settings['sms_api_key']) ? 'Saved (enter to replace)' : 'AT api key or Twilio SID:token'; ?>"
+                               value="" maxlength="120" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label>Username (Africa's Talking)</label>
+                        <input type="text" name="sms_username" value="<?php echo htmlspecialchars($settings['sms_username'] ?? ''); ?>" maxlength="80">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="role-check"><input type="checkbox" name="sms_receipts" value="1" <?php echo !empty($settings['sms_receipts']) ? 'checked' : ''; ?>> SMS on payment receipt</label></div>
+                    <div class="form-group"><label class="role-check"><input type="checkbox" name="sms_lab_results" value="1" <?php echo !empty($settings['sms_lab_results']) ? 'checked' : ''; ?>> SMS when lab results are verified</label></div>
+                    <div class="form-group"><label class="role-check"><input type="checkbox" name="sms_reminders" value="1" <?php echo !empty($settings['sms_reminders']) ? 'checked' : ''; ?>> SMS appointment reminders (cron)</label></div>
+                </div>
+
+                <h3 class="section-title">M-Pesa Daraja (Safaricom)</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Environment</label>
+                        <input type="text" name="mpesa_env" placeholder="sandbox or live"
+                               value="<?php echo htmlspecialchars($settings['mpesa_env'] ?? 'sandbox'); ?>" maxlength="10">
+                    </div>
+                    <div class="form-group">
+                        <label>Shortcode (Till/Paybill)</label>
+                        <input type="text" name="mpesa_shortcode" value="<?php echo htmlspecialchars($settings['mpesa_shortcode'] ?? ''); ?>" maxlength="20">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Consumer key</label>
+                        <input type="password" name="mpesa_consumer_key" placeholder="<?php echo !empty($settings['mpesa_consumer_key']) ? 'Saved (enter to replace)' : 'Daraja consumer key'; ?>"
+                               value="" maxlength="120" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label>Consumer secret</label>
+                        <input type="password" name="mpesa_consumer_secret" placeholder="<?php echo !empty($settings['mpesa_consumer_secret']) ? 'Saved (enter to replace)' : 'Daraja consumer secret'; ?>"
+                               value="" maxlength="120" autocomplete="new-password">
+                    </div>
+                </div>
+                <div class="form-group" style="max-width:50%">
+                    <label>Passkey (LNM)</label>
+                    <input type="password" name="mpesa_passkey" placeholder="<?php echo !empty($settings['mpesa_passkey']) ? 'Saved (enter to replace)' : 'Lipa Na M-Pesa passkey'; ?>"
+                           value="" maxlength="120" autocomplete="new-password">
+                </div>
+                <p class="hint">Callback URL to register in Daraja: <code><?php echo BASE_URL; ?>api/v1/mpesa/callback</code></p>
+
                 <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Save settings</button>
             </form>
         </div>
@@ -67,5 +129,8 @@
     width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box;
 }
 .role-check { font-weight: 500; }
+.section-title { margin: 24px 0 12px; font-size: 15px; color: #0066cc; border-bottom: 1px solid #e9ecef; padding-bottom: 6px; }
+.hint { color: #6c757d; font-size: 13px; margin: 8px 0 16px; }
+.hint code { background: #f1f3f5; padding: 2px 6px; border-radius: 4px; }
 .btn-primary { background: #0066cc; color: #fff; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 14px; }
 </style>
