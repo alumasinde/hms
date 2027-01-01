@@ -30,8 +30,7 @@ class PharmacyController extends Controller
             'pendingPrescriptions' => $this->prescriptionModel->getPendingCount()
         ];
 
-        // Note: the view directory is named 'pharmacys'
-        $this->view('pharmacys.queue', $data);
+        $this->view('pharmacy.queue', $data);
     }
 
     public function dispense($id)
@@ -45,21 +44,6 @@ class PharmacyController extends Controller
 
         $id = (int)$id;
 
-
-        $medicine = $this->medicineModel->find($id);
-
-        if (!$medicine) {
-            Session::flash('error', 'Medicine not found');
-            $this->redirect('medicine/list');
-            return;
-        }
-
-        $headers = function_exists('getallheaders') ? getallheaders() : [];
-        $csrfToken = $headers['X-CSRF-TOKEN'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-        if (!CSRF::validate($csrfToken)) {
-            $this->json(['error' => 'Invalid security token'], 403);
-            return;
-        }
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->json(['error' => 'Invalid request method'], 405);
@@ -143,7 +127,15 @@ class PharmacyController extends Controller
 
             $pdo->commit();
 
-            // Return a success response
+            Audit::log('prescription.dispensed', 'Prescription #' . $id);
+            Notify::send($_SESSION['organization_id'], 'Prescription dispensed',
+                'Prescription #' . $id . ' ready; patient sent to billing',
+                ['user_id' => $prescription->doctor_id ?? null, 'type' => 'info', 'link' => 'prescription/views/' . $id]);
+            Webhook::dispatch($_SESSION['organization_id'], 'prescription.dispensed', [
+                'prescription_id' => (int)$id,
+                'patient_id' => (int)$prescription->patient_id,
+                'visit_id' => (int)($prescription->visit_id ?? 0) ?: null,
+            ]);
             $this->json([
                 'success' => true,
                 'message' => 'Prescription dispensed successfully'

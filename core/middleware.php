@@ -134,6 +134,14 @@ class Middleware
     }
 
     /**
+     * Public deny entry point used by the router for unmapped actions
+     */
+    public static function deny($message = 'Access denied')
+    {
+        self::forbidden($message);
+    }
+
+    /**
      * Access denied page
      */
     private static function forbidden($message = 'Access denied')
@@ -221,12 +229,12 @@ class Middleware
     /**
      * Return a JSON error
      */
-    private static function jsonError($massage, $code)
+    private static function jsonError($message, $code)
     {
 
         http_response_code($code);
         header('Content-Type: application/json');
-        echo json_encode(['error' => true, 'massage' => $massage]);
+        echo json_encode(['error' => true, 'message' => $message]);
         exit;
     }
 

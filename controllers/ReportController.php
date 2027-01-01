@@ -13,7 +13,8 @@ class ReportController extends Controller
             'prescriptions' => $perm,
             'movements' => $perm,
             'lowStock' => $perm,
-            'expiry' => $perm
+            'expiry' => $perm,
+            'finance' => $perm
         ];
     }
 
@@ -136,5 +137,62 @@ class ReportController extends Controller
         $nearExpiry = $medicineModel->getNearExpiry(30);
 
         $this->view('reports.expiry', ['near_expiry' => $nearExpiry]);
+    }
+
+    /**
+     * Financial summary: revenue by method/day, outstanding balances,
+     * invoice status mix, insurance claim pipeline.
+     */
+    public function finance()
+    {
+        $pdo = Database::getInstance();
+        $orgId = $_SESSION['organization_id'];
+        $days = min(90, max(1, (int)($_GET['days'] ?? 30)));
+        $from = date('Y-m-d', strtotime("-{$days} days"));
+        $p = ['o' => $orgId, 'f' => $from];
+
+        $run = function ($sql, $params) use ($pdo) {
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+            return $stmt->fetchAll();
+        };
+
+        $byMethod = $run(
+            "SELECT method, COUNT(*) AS receipts, SUM(amount) AS total
+             FROM payments WHERE organization_id = :o AND DATE(paid_at) >= :f
+             GROUP BY method ORDER BY total DESC", $p);
+
+        $byDay = $run(
+            "SELECT DATE(paid_at) AS day, COUNT(*) AS receipts, SUM(amount) AS total
+             FROM payments WHERE organization_id = :o AND DATE(paid_at) >= :f
+             GROUP BY DATE(paid_at) ORDER BY day DESC", $p);
+
+        $invoiced = $run(
+            "SELECT status, COUNT(*) AS c, SUM(total) AS invoiced, SUM(balance) AS outstanding
+             FROM invoices WHERE organization_id = :o AND DATE(created_at) >= :f
+             GROUP BY status", $p);
+
+        $claims = $run(
+            "SELECT status, COUNT(*) AS c,
+                    SUM(amount_claimed) AS claimed, SUM(amount_approved) AS approved
+             FROM insurance_claims WHERE organization_id = :o AND DATE(created_at) >= :f
+             GROUP BY status", $p);
+
+        $topPayers = $run(
+            "SELECT ins.name, SUM(p.amount) AS total, COUNT(*) AS receipts
+             FROM payments p
+             JOIN invoices i ON i.id IN (SELECT invoice_id FROM payment_allocations a WHERE a.payment_id = p.id)
+             LEFT JOIN insurers ins ON i.payer_insurance_id = ins.id
+             WHERE p.organization_id = :o AND DATE(p.paid_at) >= :f
+             GROUP BY ins.name ORDER BY total DESC LIMIT 10", $p);
+
+        $this->view('reports.finance', [
+            'days' => $days,
+            'byMethod' => $byMethod,
+            'byDay' => $byDay,
+            'invoiced' => $invoiced,
+            'claims' => $claims,
+            'topPayers' => $topPayers,
+        ]);
     }
 }

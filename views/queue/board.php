@@ -19,6 +19,16 @@ foreach ($entries as $e) {
 }
 $visibleStages = $stage ? [$stage] : $stages;
 $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
+
+// Render a one-button POST action (queue mutations must not use GET links)
+function queueAction($action, $label, $btnClass, $icon, $confirm = null)
+{
+    $confirmAttr = $confirm ? ' onsubmit="return confirm(\'' . addslashes($confirm) . '\')"' : '';
+    return '<form method="POST" action="' . BASE_URL . $action . '" style="display:inline"' . $confirmAttr . '>'
+        . CSRF::field()
+        . '<button type="submit" class="btn-sm ' . $btnClass . '"><i class="fas ' . $icon . '"></i> ' . $label . '</button>'
+        . '</form>';
+}
 ?>
 <div class="queue-container">
     <div class="page-header">
@@ -59,9 +69,10 @@ $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
             <div class="station-next" id="station-next">
                 <?php if ($nextAtMine): ?>
                     <span>Next: <strong>#<?php echo $nextAtMine->queue_no; ?> <?php echo htmlspecialchars($nextAtMine->patient_name); ?></strong></span>
-                    <a href="<?php echo BASE_URL; ?>queue/callNext/<?php echo $myStage; ?>" class="btn-call-next">
-                        <i class="fas fa-bullhorn"></i> Call next
-                    </a>
+                    <form method="POST" action="<?php echo BASE_URL; ?>queue/callNext/<?php echo $myStage; ?>" style="display:inline">
+                        <?php echo CSRF::field(); ?>
+                        <button type="submit" class="btn-call-next"><i class="fas fa-bullhorn"></i> Call next</button>
+                    </form>
                 <?php else: ?>
                     <span class="muted">No one waiting</span>
                 <?php endif; ?>
@@ -111,9 +122,10 @@ $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
                         </span>
                     <?php endforeach; ?>
                     <?php if ($waitingHere > 0 && Auth::can('manage_queue_' . $s)): ?>
-                        <a href="<?php echo BASE_URL; ?>queue/callNext/<?php echo $s; ?>" class="btn-call-next sm">
-                            <i class="fas fa-bullhorn"></i> Call next
-                        </a>
+                        <form method="POST" action="<?php echo BASE_URL; ?>queue/callNext/<?php echo $s; ?>" style="display:inline">
+                            <?php echo CSRF::field(); ?>
+                            <button type="submit" class="btn-call-next sm"><i class="fas fa-bullhorn"></i> Call next</button>
+                        </form>
                     <?php endif; ?>
                 </div>
             </div>
@@ -158,16 +170,16 @@ $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
                                             <?php if (!$canAct): ?>
                                                 <span class="muted" title="You do not manage this stage"><i class="fas fa-lock"></i></span>
                                             <?php elseif ($e->status === 'waiting'): ?>
-                                                <a href="<?php echo BASE_URL; ?>queue/call/<?php echo $e->id; ?>" class="btn-sm btn-primary" title="Call"><i class="fas fa-bullhorn"></i> Call</a>
-                                                <a href="<?php echo BASE_URL; ?>queue/skip/<?php echo $e->id; ?>" class="btn-sm btn-danger" title="Skip"><i class="fas fa-forward"></i></a>
+                                                <?php echo queueAction('queue/call/' . $e->id, 'Call', 'btn-primary', 'fa-bullhorn'); ?>
+                                                <?php echo queueAction('queue/skip/' . $e->id, '', 'btn-danger', 'fa-forward', 'Skip this patient?'); ?>
                                             <?php elseif ($e->status === 'called'): ?>
-                                                <a href="<?php echo BASE_URL; ?>queue/open/<?php echo $e->id; ?>" class="btn-sm btn-success"><i class="fas fa-play"></i> <?php echo $workLabel; ?></a>
-                                                <a href="<?php echo BASE_URL; ?>queue/skip/<?php echo $e->id; ?>" class="btn-sm btn-danger"><i class="fas fa-forward"></i></a>
+                                                <?php echo queueAction('queue/open/' . $e->id, $workLabel, 'btn-success', 'fa-play'); ?>
+                                                <?php echo queueAction('queue/skip/' . $e->id, '', 'btn-danger', 'fa-forward', 'Skip this patient?'); ?>
                                             <?php elseif ($e->status === 'in-progress'): ?>
-                                                <a href="<?php echo BASE_URL; ?>queue/open/<?php echo $e->id; ?>" class="btn-sm btn-primary"><i class="fas fa-arrow-right"></i> <?php echo $workLabel; ?></a>
-                                                <a href="<?php echo BASE_URL; ?>queue/complete/<?php echo $e->id; ?>" class="btn-sm btn-success"><i class="fas fa-check"></i> Done</a>
+                                                <?php echo queueAction('queue/open/' . $e->id, $workLabel, 'btn-primary', 'fa-arrow-right'); ?>
+                                                <?php echo queueAction('queue/complete/' . $e->id, 'Done', 'btn-success', 'fa-check'); ?>
                                             <?php elseif ($e->status === 'skipped'): ?>
-                                                <a href="<?php echo BASE_URL; ?>queue/recall/<?php echo $e->id; ?>" class="btn-sm btn-primary"><i class="fas fa-undo"></i> Recall</a>
+                                                <?php echo queueAction('queue/recall/' . $e->id, 'Recall', 'btn-primary', 'fa-undo'); ?>
                                             <?php endif; ?>
                                             <?php if ($canAct && in_array($e->status, ['waiting','called','in-progress','skipped']) && $e->visit_id): ?>
                                                 <form method="POST" action="<?php echo BASE_URL; ?>queue/transfer/<?php echo $e->id; ?>" class="transfer-form">
@@ -325,8 +337,10 @@ $baseQ = 'date=' . urlencode($date) . ($showAll ? '&all=1' : '');
 .btn-call-next {
     background: #ffc107; color: #1e2b37; border: none; border-radius: 8px;
     padding: 8px 14px; font-weight: 700; font-size: 13px; text-decoration: none;
-    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer;
 }
+.actions-cell form { display: inline; }
+.actions-cell .btn-sm { cursor: pointer; border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; }
 .btn-call-next:hover { background: #ffca2c; color: #1e2b37; }
 .btn-call-next.sm { padding: 5px 10px; font-size: 12px; }
 

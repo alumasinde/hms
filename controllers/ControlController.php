@@ -1,5 +1,6 @@
 <?php
 // controllers/ControlController.php
+// Administration: staff accounts, roles & permissions, activity log.
 
 class ControlController extends Controller
 {
@@ -9,26 +10,28 @@ class ControlController extends Controller
     public function middleware()
     {
         return [
-            'updateEditor' => [ROLE_ADMIN],
-            'updateEditorPost' => [ROLE_ADMIN],
-            'editEditor' => [ROLE_ADMIN],
-            'editEditorPost' => [ROLE_ADMIN],
-            'changeActivity' => [ROLE_ADMIN],
-            'changeActivityPost' => [ROLE_ADMIN],
-            'editSignature' => [ROLE_ADMIN],
-            'editSignaturePost' => [ROLE_ADMIN],
-            'editActions' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
-            'editActionsPost' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
-            'editAchievement' => [ROLE_ADMIN, ROLE_DOCTOR],
-            'editAchievementPost' => [ROLE_ADMIN, ROLE_DOCTOR],
-            'editProduction' => [ROLE_ADMIN, ROLE_PHARMACIST],
-            'editProductionPost' => [ROLE_ADMIN, ROLE_PHARMACIST],
-            'api' => [ROLE_ADMIN, ROLE_DOCTOR, ROLE_PHARMACIST],
-            'staff' => [ROLE_ADMIN],
-            'toggleUser' => [ROLE_ADMIN],
-            'activityLog' => [ROLE_ADMIN],
-            'roles' => [ROLE_ADMIN],
-            'saveRolePermissions' => [ROLE_ADMIN]
+            'staff'               => [ROLE_ADMIN],
+            'createStaff'         => [ROLE_ADMIN],
+            'storeStaff'          => [ROLE_ADMIN],
+            'resetUserPassword'   => [ROLE_ADMIN],
+            'toggleUser'          => [ROLE_ADMIN],
+            'activityLog'         => [ROLE_ADMIN],
+            'roles'               => [ROLE_ADMIN],
+            'saveRolePermissions' => [ROLE_ADMIN],
+            'departments'         => [ROLE_ADMIN],
+            'storeDepartment'     => [ROLE_ADMIN],
+            'toggleDepartment'    => [ROLE_ADMIN],
+            'settings'            => [ROLE_ADMIN],
+            'storeSetting'        => [ROLE_ADMIN],
+            'apiTokens'           => ['perm:manage_api_tokens'],
+            'storeApiToken'       => ['perm:manage_api_tokens'],
+            'revokeApiToken'      => ['perm:manage_api_tokens'],
+            'webhooks'            => ['perm:manage_webhooks'],
+            'storeWebhook'        => ['perm:manage_webhooks'],
+            'toggleWebhook'       => ['perm:manage_webhooks'],
+            'deleteWebhook'       => ['perm:manage_webhooks'],
+            'changePassword'      => ['__auth'],
+            'updatePassword'      => ['__auth']
         ];
     }
 
@@ -47,6 +50,153 @@ class ControlController extends Controller
         ")->fetchAll();
 
         $this->view('control.staff', ['staff' => $staff]);
+    }
+
+    /**
+     * New staff account form
+     */
+    public function createStaff()
+    {
+        $pdo = Database::getInstance();
+        $roles = $pdo->query("SELECT id, name FROM roles ORDER BY name")->fetchAll();
+        $this->view('control.staff-create', ['roles' => $roles]);
+    }
+
+    /**
+     * Create a staff account with roles
+     */
+    public function storeStaff()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('control/staff');
+        }
+
+        $validator = new Validation($_POST);
+        $validator->required('name')->required('email')->email('email')
+                  ->required('password')->min('password', 8);
+
+        $roleIds = array_map('intval', $_POST['roles'] ?? []);
+
+        if (!$validator->passes() || empty($roleIds)) {
+            Session::flash('error', 'Name, valid email, password (8+ chars) and at least one role are required');
+            $this->redirect('control/createStaff');
+            return;
+        }
+
+        $pdo = Database::getInstance();
+
+        // Only assign roles that exist
+        $validRoleIds = array_column($pdo->query("SELECT id FROM roles")->fetchAll(), 'id');
+        $roleIds = array_values(array_intersect($roleIds, $validRoleIds));
+        if (empty($roleIds)) {
+            Session::flash('error', 'Select at least one valid role');
+            $this->redirect('control/createStaff');
+            return;
+        }
+
+        $check = $pdo->prepare("SELECT id FROM users WHERE email = ?");
+        $check->execute([trim($_POST['email'])]);
+        if ($check->fetch()) {
+            Session::flash('error', 'Email already in use');
+            $this->redirect('control/createStaff');
+            return;
+        }
+
+        $userId = (new User())->createWithRoles([
+            'organization_id' => $_SESSION['organization_id'] ?? 1,
+            'name'     => trim($_POST['name']),
+            'email'    => trim($_POST['email']),
+            'phone'    => trim($_POST['phone'] ?? '') ?: null,
+            'password' => password_hash($_POST['password'], PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]),
+            'is_active' => 1
+        ], $roleIds);
+
+        if ($userId) {
+            Audit::log('Staff account created', trim($_POST['name']) . ' <' . trim($_POST['email']) . '>');
+            Session::flash('success', 'Staff account created');
+            $this->redirect('control/staff');
+        } else {
+            Session::flash('error', 'Could not create the account');
+            $this->redirect('control/createStaff');
+        }
+    }
+
+    /**
+     * Admin resets a staff member's password
+     */
+    public function resetUserPassword($id)
+    {
+        $id = validateId($id, 'control/staff');
+        $password = $_POST['password'] ?? '';
+
+        if (strlen($password) < 8) {
+            Session::flash('error', 'Password must be at least 8 characters');
+            $this->redirect('control/staff');
+            return;
+        }
+
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare("SELECT name FROM users WHERE id = ?");
+        $stmt->execute([$id]);
+        $user = $stmt->fetch();
+        if (!$user) {
+            Session::flash('error', 'User not found');
+            $this->redirect('control/staff');
+            return;
+        }
+
+        $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")
+            ->execute([password_hash($password, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]), $id]);
+
+        Audit::log('Password reset (admin)', $user->name . ' (id ' . $id . ')');
+        Session::flash('success', 'Password reset for ' . $user->name);
+        $this->redirect('control/staff');
+    }
+
+    /**
+     * Self-service password change form
+     */
+    public function changePassword()
+    {
+        $this->view('control.change-password');
+    }
+
+    /**
+     * Save self-service password change (verifies current password)
+     */
+    public function updatePassword()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('control/changePassword');
+        }
+
+        $current = $_POST['current_password'] ?? '';
+        $new     = $_POST['new_password'] ?? '';
+        $confirm = $_POST['confirm_password'] ?? '';
+
+        if (strlen($new) < 8 || $new !== $confirm) {
+            Session::flash('error', 'New password must be 8+ characters and match the confirmation');
+            $this->redirect('control/changePassword');
+            return;
+        }
+
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare("SELECT password FROM users WHERE id = ?");
+        $stmt->execute([Auth::id()]);
+        $user = $stmt->fetch();
+
+        if (!$user || !password_verify($current, $user->password)) {
+            Session::flash('error', 'Current password is incorrect');
+            $this->redirect('control/changePassword');
+            return;
+        }
+
+        $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")
+            ->execute([password_hash($new, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]), Auth::id()]);
+
+        Audit::log('Password changed', 'Self-service password change');
+        Session::flash('success', 'Password updated');
+        $this->redirect('dashboard');
     }
 
     /**
@@ -77,7 +227,7 @@ class ControlController extends Controller
         $pdo->prepare("UPDATE users SET is_active = ? WHERE id = ?")
             ->execute([$newState, $id]);
 
-        $this->logActivity(
+        Audit::log(
             $newState ? 'User activated' : 'User deactivated',
             "{$user->name} (id $id)"
         );
@@ -155,7 +305,7 @@ class ControlController extends Controller
                 $stmt->execute([$roleId, $pid]);
             }
             $pdo->commit();
-            $this->logActivity('Role permissions updated', "{$role->name}: " . count($permIds) . ' permissions');
+            Audit::log('Role permissions updated', "{$role->name}: " . count($permIds) . ' permissions');
             Session::flash('success', "Permissions updated for {$role->name}");
         } catch (Exception $e) {
             $pdo->rollBack();
@@ -165,441 +315,286 @@ class ControlController extends Controller
         $this->redirect('control/roles');
     }
 
-    // ==================== Add editor ====================
-    public function updateEditor()
+    // ==================== Departments ====================
+    public function departments()
     {
-        // Show the form
-        $this->view('control.update-editor');
-    }
-
-    public function updateEditorPost()
-    {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $name = $_POST['name'] ?? '';
-            $email = $_POST['email'] ?? '';
-            $phone = $_POST['phone'] ?? '';
-            $role = $_POST['role'] ?? 'editor';
-
-            // Validate the input
-            if (empty($name) || empty($email)) {
-                Session::flash('error', 'Name and email are required');
-                $this->redirect('control/updateEditor');
-                return;
-            }
-
-            try {
-                $pdo = Database::getInstance();
-
-                // Check the email is not already used
-                $check = $pdo->prepare("SELECT id FROM editors WHERE email = ?");
-                $check->execute([$email]);
-                if ($check->fetch()) {
-                    Session::flash('error', 'Email already in use');
-                    $this->redirect('control/updateEditor');
-                    return;
-                }
-
-                $stmt = $pdo->prepare("
-                    INSERT INTO editors (name, email, phone, role, is_active) 
-                    VALUES (?, ?, ?, ?, 1)
-                ");
-                $stmt->execute([$name, $email, $phone, $role]);
-
-                // Log the activity
-                $this->logActivity('New editor added', "Editor added: $name");
-
-                Session::flash('success', 'Editor added successfully');
-                $this->redirect('dashboard');
-            } catch (PDOException $e) {
-                error_log("Error adding editor: " . $e->getMessage());
-                Session::flash('error', 'A database error occurred');
-                $this->redirect('control/updateEditor');
-            }
-        }
-    }
-
-    // ==================== Edit editor ====================
-    public function editEditor($id = null)
-    {
-        if (!$id) {
-            $this->redirect('dashboard');
-        }
-
         $pdo = Database::getInstance();
-        $stmt = $pdo->prepare("SELECT * FROM editors WHERE id = ?");
-        $stmt->execute([$id]);
-        $editor = $stmt->fetch();
-
-        if (!$editor) {
-            Session::flash('error', 'Editor not found');
-            $this->redirect('dashboard');
-        }
-
-        $this->view('control.edit-editor', ['editor' => $editor]);
+        $orgId = $_SESSION['organization_id'] ?? 0;
+        $stmt = $pdo->prepare(
+            "SELECT * FROM departments WHERE organization_id = :o ORDER BY name"
+        );
+        $stmt->execute(['o' => $orgId]);
+        $this->view('control.departments', ['departments' => $stmt->fetchAll()]);
     }
 
-    public function editEditorPost($id = null)
+    public function storeDepartment()
     {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$id) {
-            $this->redirect('dashboard');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('control/departments');
         }
-
-        $name = $_POST['name'] ?? '';
-        $email = $_POST['email'] ?? '';
-        $phone = $_POST['phone'] ?? '';
-
-        if (empty($name) || empty($email)) {
-            Session::flash('error', 'Name and email are required');
-            $this->redirect('control/editEditor/' . $id);
+        $name = trim($_POST['name'] ?? '');
+        if ($name === '') {
+            Session::flash('error', 'Department name is required');
+            $this->redirect('control/departments');
             return;
         }
 
-        try {
-            $pdo = Database::getInstance();
+        $pdo = Database::getInstance();
+        $pdo->prepare(
+            "INSERT INTO departments (organization_id, name, code, is_active)
+             VALUES (:o, :n, :c, 1)"
+        )->execute([
+            'o' => $_SESSION['organization_id'] ?? 1,
+            'n' => $name,
+            'c' => trim($_POST['code'] ?? '') ?: null
+        ]);
 
-            // Check the email is not used by another user
-            $check = $pdo->prepare("SELECT id FROM editors WHERE email = ? AND id != ?");
-            $check->execute([$email, $id]);
-            if ($check->fetch()) {
-                Session::flash('error', 'Email already in use');
-                $this->redirect('control/editEditor/' . $id);
-                return;
+        Audit::log('Department created', $name);
+        Session::flash('success', 'Department added');
+        $this->redirect('control/departments');
+    }
+
+    public function toggleDepartment($id)
+    {
+        $id = validateId($id, 'control/departments');
+        $pdo = Database::getInstance();
+        $pdo->prepare("UPDATE departments SET is_active = 1 - is_active WHERE id = ?")
+            ->execute([$id]);
+        Session::flash('success', 'Department updated');
+        $this->redirect('control/departments');
+    }
+
+    // ==================== Facility settings ====================
+    public function settings()
+    {
+        $pdo = Database::getInstance();
+        $rows = $pdo->query("SELECT key_name, value FROM settings ORDER BY key_name")->fetchAll();
+        $settings = [];
+        foreach ($rows as $r) {
+            $settings[$r->key_name] = $r->value;
+        }
+        $this->view('control.settings', ['settings' => $settings]);
+    }
+
+    public function storeSetting()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('control/settings');
+        }
+
+        $allowed = [
+            'facility_name', 'facility_phone', 'facility_email',
+            'facility_address', 'default_consultation_fee',
+            'appointment_reminder_hours', 'low_stock_digest'
+        ];
+
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "INSERT INTO settings (key_name, value) VALUES (:k, :v)
+             ON DUPLICATE KEY UPDATE value = VALUES(value)"
+        );
+        $saved = 0;
+        foreach ($allowed as $key) {
+            if (array_key_exists($key, $_POST)) {
+                $stmt->execute(['k' => $key, 'v' => trim((string)$_POST[$key])]);
+                $saved++;
             }
-
-            $stmt = $pdo->prepare("
-                UPDATE editors SET name = ?, email = ?, phone = ? WHERE id = ?
-            ");
-            $stmt->execute([$name, $email, $phone, $id]);
-
-            Session::flash('success', 'Editor updated successfully');
-            $this->redirect('dashboard');
-        } catch (PDOException $e) {
-            error_log("Error updating editor: " . $e->getMessage());
-            Session::flash('error', 'A database error occurred');
-            $this->redirect('control/editEditor/' . $id);
         }
+
+        Audit::log('Settings updated', $saved . ' keys');
+        Session::flash('success', 'Settings saved');
+        $this->redirect('control/settings');
     }
 
-    // ==================== Change status ====================
-    public function changeActivity()
+    // ==================== API tokens (/api/v1) ====================
+    public function apiTokens()
     {
         $pdo = Database::getInstance();
-        // Fetch the list of editors
-        $editors = $pdo->query("SELECT id, name, is_active FROM editors")->fetchAll();
-        $this->view('control.change-activity', ['editors' => $editors]);
-    }
+        $orgId = $_SESSION['organization_id'] ?? 0;
 
-    public function changeActivityPost()
-    {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->redirect('dashboard');
-        }
+        $stmt = $pdo->prepare(
+            "SELECT t.id, t.name, t.token_prefix, t.scopes, t.rate_limit,
+                    t.last_used_at, t.expires_at, t.revoked_at, t.created_at,
+                    u.name AS user_name
+             FROM api_tokens t JOIN users u ON t.user_id = u.id
+             WHERE t.organization_id = :o ORDER BY t.created_at DESC"
+        );
+        $stmt->execute(['o' => $orgId]);
 
-        $editorId = $_POST['editor_id'] ?? 0;
-        $status = $_POST['status'] ?? 0;
+        $users = $pdo->prepare(
+            "SELECT u.id, u.name FROM users u
+             JOIN user_roles ur ON u.id = ur.user_id
+             WHERE u.organization_id = :o AND u.is_active = 1
+             GROUP BY u.id ORDER BY u.name"
+        );
+        $users->execute(['o' => $orgId]);
 
-        try {
-            $pdo = Database::getInstance();
-            $stmt = $pdo->prepare("UPDATE editors SET is_active = ? WHERE id = ?");
-            $stmt->execute([$status, $editorId]);
-
-            Session::flash('success', 'Status changed successfully');
-            $this->redirect('dashboard');
-        } catch (PDOException $e) {
-            error_log("Error changing activity: " . $e->getMessage());
-            Session::flash('error', 'A database error occurred');
-            $this->redirect('control/changeActivity');
-        }
-    }
-
-    // ==================== Edit signature ====================
-    public function editSignature()
-    {
-        $pdo = Database::getInstance();
-        $editors = $pdo->query("SELECT id, name, signature FROM editors")->fetchAll();
-        $this->view('control.edit-signature', ['editors' => $editors]);
-    }
-
-    public function editSignaturePost()
-    {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->redirect('dashboard');
-        }
-
-        $editorId = $_POST['editor_id'] ?? 0;
-        $signature = $_POST['signature'] ?? '';
-
-        try {
-            $pdo = Database::getInstance();
-            $stmt = $pdo->prepare("UPDATE editors SET signature = ? WHERE id = ?");
-            $stmt->execute([$signature, $editorId]);
-
-            Session::flash('success', 'Signature updated successfully');
-            $this->redirect('dashboard');
-        } catch (PDOException $e) {
-            error_log("Error updating signature: " . $e->getMessage());
-            Session::flash('error', 'A database error occurred');
-            $this->redirect('control/editSignature');
-        }
-    }
-
-    // ==================== Edit actions ====================
-    public function editActions($type = null, $id = null)
-    {
-        $pdo = Database::getInstance();
-        // Fetch the list of actions
-        $actions = $pdo->query("SELECT * FROM actions ORDER BY created_at DESC")->fetchAll();
-        $this->view('control.edit-actions', [
-            'actions' => $actions,
-            'type' => $type,
-            'id' => $id
+        $this->view('control.api-tokens', [
+            'tokens' => $stmt->fetchAll(),
+            'users' => $users->fetchAll(),
+            'permissions' => $pdo->query(
+                "SELECT key_name, description FROM permissions ORDER BY key_name"
+            )->fetchAll()
         ]);
     }
 
-    public function editActionsPost($type = null, $id = null)
+    public function storeApiToken()
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->redirect('dashboard');
+            $this->redirect('control/apiTokens');
         }
 
-        $actionName = $_POST['action_name'] ?? '';
-        $description = $_POST['description'] ?? '';
-        $status = $_POST['status'] ?? 'active';
+        $name = trim($_POST['name'] ?? '');
+        $userId = (int)($_POST['user_id'] ?? 0);
+        $orgId = $_SESSION['organization_id'] ?? 0;
 
-        if (empty($actionName)) {
-            Session::flash('error', 'Action name is required');
-            $this->redirect('control/editActions');
+        $pdo = Database::getInstance();
+        $check = $pdo->prepare(
+            "SELECT id FROM users WHERE id = :u AND organization_id = :o AND is_active = 1"
+        );
+        $check->execute(['u' => $userId, 'o' => $orgId]);
+
+        if ($name === '' || !$check->fetch()) {
+            Session::flash('error', 'Token name and a valid user are required');
+            $this->redirect('control/apiTokens');
             return;
         }
 
-        try {
-            $pdo = Database::getInstance();
-
-            if ($id && is_numeric($id)) {
-                // Update an existing action
-                $stmt = $pdo->prepare("
-                    UPDATE actions SET action_name = ?, description = ?, status = ? WHERE id = ?
-                ");
-                $stmt->execute([$actionName, $description, $status, $id]);
-                $message = 'Action updated successfully';
-            } else {
-                // Add a new action
-                $stmt = $pdo->prepare("
-                    INSERT INTO actions (action_name, description, status, created_by) 
-                    VALUES (?, ?, ?, ?)
-                ");
-                $stmt->execute([$actionName, $description, $status, Auth::id()]);
-                $message = 'Action added successfully';
-            }
-
-            Session::flash('success', $message);
-            $this->redirect('control/editActions');
-        } catch (PDOException $e) {
-            error_log("Error saving action: " . $e->getMessage());
-            Session::flash('error', 'A database error occurred');
-            $this->redirect('control/editActions');
+        $scopes = null;
+        $picked = $_POST['scopes'] ?? [];
+        if (is_array($picked) && $picked) {
+            $valid = array_column(
+                $pdo->query("SELECT key_name FROM permissions")->fetchAll(),
+                'key_name'
+            );
+            $scopes = json_encode(array_values(array_intersect($picked, $valid)));
         }
+
+        $token = 'hms_' . bin2hex(random_bytes(24));
+        $pdo->prepare(
+            "INSERT INTO api_tokens
+             (organization_id, user_id, name, token_hash, token_prefix, scopes,
+              rate_limit, expires_at, created_by)
+             VALUES (:o, :u, :n, :h, :p, :s, :r, :e, :c)"
+        )->execute([
+            'o' => $orgId,
+            'u' => $userId,
+            'n' => $name,
+            'h' => hash('sha256', $token),
+            'p' => substr($token, 0, 12),
+            's' => $scopes,
+            'r' => max(1, (int)($_POST['rate_limit'] ?? 240)),
+            'e' => ($_POST['expires_at'] ?? '') ?: null,
+            'c' => Auth::id()
+        ]);
+
+        Audit::log('API token created', "'$name' for user #$userId");
+        Session::flash('success', 'Token created. Copy it now, it will not be shown again: ' . $token);
+        $this->redirect('control/apiTokens');
     }
 
-    // ==================== Edit achievement ====================
-    public function editAchievement($id = null)
+    public function revokeApiToken($id)
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('control/apiTokens');
+        }
+        $id = validateId($id, 'control/apiTokens');
+
+        $pdo = Database::getInstance();
+        $pdo->prepare(
+            "UPDATE api_tokens SET revoked_at = NOW()
+             WHERE id = :id AND organization_id = :o"
+        )->execute(['id' => $id, 'o' => $_SESSION['organization_id'] ?? 0]);
+
+        Audit::log('API token revoked', "Token #$id");
+        Session::flash('success', 'Token revoked');
+        $this->redirect('control/apiTokens');
+    }
+
+    // ==================== Outbound webhooks ====================
+    private static $webhookEvents = [
+        'lab.request.verified', 'imaging.verified', 'payment.recorded',
+        'prescription.dispensed', 'invoice.created', 'ipd.admitted', 'ipd.discharged',
+        'claim.status_changed', 'appointment.created', 'stock.low',
+    ];
+
+    public function webhooks()
     {
         $pdo = Database::getInstance();
+        $orgId = $_SESSION['organization_id'] ?? 0;
 
-        // Fetch users (to pick the achievement owner)
-        $users = $pdo->query("SELECT id, name FROM users")->fetchAll();
+        $stmt = $pdo->prepare(
+            "SELECT e.*, (SELECT COUNT(*) FROM webhook_deliveries d WHERE d.endpoint_id = e.id) AS deliveries,
+                    (SELECT COUNT(*) FROM webhook_deliveries d WHERE d.endpoint_id = e.id AND d.status = 'delivered') AS delivered
+             FROM webhook_endpoints e WHERE e.organization_id = :o ORDER BY e.created_at DESC"
+        );
+        $stmt->execute(['o' => $orgId]);
 
-        $achievement = null;
-        if ($id) {
-            $stmt = $pdo->prepare("SELECT * FROM achievements WHERE id = ?");
-            $stmt->execute([$id]);
-            $achievement = $stmt->fetch();
-        }
-
-        $this->view('control.edit-achievement', [
-            'users' => $users,
-            'achievement' => $achievement,
-            'id' => $id
+        $this->view('control.webhooks', [
+            'endpoints' => $stmt->fetchAll(),
+            'events' => self::$webhookEvents,
         ]);
     }
 
-    public function editAchievementPost($id = null)
+    public function storeWebhook()
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->redirect('dashboard');
+            $this->redirect('control/webhooks');
         }
 
-        $title = $_POST['title'] ?? '';
-        $description = $_POST['description'] ?? '';
-        $userId = $_POST['user_id'] ?? 0;
-        $achievementDate = $_POST['achievement_date'] ?? date('Y-m-d');
-        $status = $_POST['status'] ?? 'pending';
-        $notes = $_POST['notes'] ?? '';
+        $url = trim($_POST['url'] ?? '');
+        $events = array_values(array_intersect(
+            array_map('strval', (array)($_POST['events'] ?? [])),
+            self::$webhookEvents
+        ));
 
-        if (empty($title) || empty($userId)) {
-            Session::flash('error', 'Achievement title and user are required');
-            $this->redirect('control/editAchievement/' . $id);
+        if (!filter_var($url, FILTER_VALIDATE_URL)
+            || !in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)
+            || empty($events)) {
+            Session::flash('error', 'A valid URL and at least one event are required');
+            $this->redirect('control/webhooks');
             return;
         }
 
-        try {
-            $pdo = Database::getInstance();
+        Database::getInstance()->prepare(
+            "INSERT INTO webhook_endpoints (organization_id, url, secret, events, created_by)
+             VALUES (:o, :u, :s, :e, :c)"
+        )->execute([
+            'o' => $_SESSION['organization_id'] ?? 0,
+            'u' => $url,
+            's' => trim($_POST['secret'] ?? '') ?: null,
+            'e' => json_encode($events),
+            'c' => Auth::id(),
+        ]);
 
-            if ($id && is_numeric($id)) {
-                $stmt = $pdo->prepare("
-                    UPDATE achievements 
-                    SET title = ?, description = ?, user_id = ?, achievement_date = ?, status = ?, notes = ?
-                    WHERE id = ?
-                ");
-                $stmt->execute([$title, $description, $userId, $achievementDate, $status, $notes, $id]);
-                $message = 'Achievement updated successfully';
-            } else {
-                $stmt = $pdo->prepare("
-                    INSERT INTO achievements (title, description, user_id, achievement_date, status, notes) 
-                    VALUES (?, ?, ?, ?, ?, ?)
-                ");
-                $stmt->execute([$title, $description, $userId, $achievementDate, $status, $notes]);
-                $message = 'Achievement added successfully';
-            }
-
-            Session::flash('success', $message);
-            $this->redirect('control/editAchievement');
-        } catch (PDOException $e) {
-            error_log("Error saving achievement: " . $e->getMessage());
-            Session::flash('error', 'A database error occurred');
-            $this->redirect('control/editAchievement/' . $id);
-        }
+        Audit::log('Webhook endpoint added', $url);
+        Session::flash('success', 'Webhook endpoint registered');
+        $this->redirect('control/webhooks');
     }
 
-    // ==================== Edit production ====================
-    public function editProduction($id = null)
-    {
-        $production = null;
-        if ($id) {
-            $pdo = Database::getInstance();
-            $stmt = $pdo->prepare("SELECT * FROM productions WHERE id = ?");
-            $stmt->execute([$id]);
-            $production = $stmt->fetch();
-        }
-
-        $this->view('control.edit-production', ['production' => $production, 'id' => $id]);
-    }
-
-    public function editProductionPost($id = null)
+    public function toggleWebhook($id)
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->redirect('dashboard');
+            $this->redirect('control/webhooks');
         }
-
-        $productName = $_POST['product_name'] ?? '';
-        $quantity = $_POST['quantity'] ?? 0;
-        $unit = $_POST['unit'] ?? 'piece';
-        $productionDate = $_POST['production_date'] ?? date('Y-m-d');
-        $notes = $_POST['notes'] ?? '';
-
-        if (empty($productName) || $quantity <= 0) {
-            Session::flash('error', 'Product name and quantity are required');
-            $this->redirect('control/editProduction/' . $id);
-            return;
-        }
-
-        try {
-            $pdo = Database::getInstance();
-
-            if ($id && is_numeric($id)) {
-                $stmt = $pdo->prepare("
-                    UPDATE productions 
-                    SET product_name = ?, quantity = ?, unit = ?, production_date = ?, notes = ?
-                    WHERE id = ?
-                ");
-                $stmt->execute([$productName, $quantity, $unit, $productionDate, $notes, $id]);
-                $message = 'Production updated successfully';
-            } else {
-                $stmt = $pdo->prepare("
-                    INSERT INTO productions (product_name, quantity, unit, production_date, notes, created_by) 
-                    VALUES (?, ?, ?, ?, ?, ?)
-                ");
-                $stmt->execute([$productName, $quantity, $unit, $productionDate, $notes, Auth::id()]);
-                $message = 'Production added successfully';
-            }
-
-            Session::flash('success', $message);
-            $this->redirect('control/editProduction');
-        } catch (PDOException $e) {
-            error_log("Error saving production: " . $e->getMessage());
-            Session::flash('error', 'A database error occurred');
-            $this->redirect('control/editProduction/' . $id);
-        }
+        $id = validateId($id, 'control/webhooks');
+        Database::getInstance()->prepare(
+            "UPDATE webhook_endpoints SET is_active = 1 - is_active
+             WHERE id = :id AND organization_id = :o"
+        )->execute(['id' => $id, 'o' => $_SESSION['organization_id'] ?? 0]);
+        $this->redirect('control/webhooks');
     }
 
-    // ==================== Delete action (optional) ====================
-    public function deleteAction($id)
+    public function deleteWebhook($id)
     {
-        if (!Auth::has_role(ROLE_ADMIN)) {
-            $this->json(['error' => 'Not authorized'], 403);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('control/webhooks');
         }
-
-        try {
-            $pdo = Database::getInstance();
-            $stmt = $pdo->prepare("DELETE FROM actions WHERE id = ?");
-            $stmt->execute([$id]);
-
-            $this->json(['success' => true, 'message' => 'Deleted successfully']);
-        } catch (PDOException $e) {
-            $this->json(['error' => 'Delete failed'], 500);
-        }
-    }
-
-    // ==================== API for quick requests ====================
-    public function api()
-    {
-        if (!$this->isAjax()) {
-            $this->json(['error' => 'Invalid request'], 400);
-        }
-
-        $action = $_POST['action'] ?? '';
-        $id = $_POST['id'] ?? 0;
-        $data = $_POST['data'] ?? [];
-
-        switch ($action) {
-            case 'quick_toggle_active':
-                // Toggle an editor active status
-                $pdo = Database::getInstance();
-                $stmt = $pdo->prepare("UPDATE editors SET is_active = NOT is_active WHERE id = ?");
-                $stmt->execute([$id]);
-                $this->json(['success' => true, 'message' => 'Status changed']);
-                break;
-
-            case 'quick_delete_action':
-                // Quick-delete an action
-                $pdo = Database::getInstance();
-                $stmt = $pdo->prepare("DELETE FROM actions WHERE id = ?");
-                $stmt->execute([$id]);
-                $this->json(['success' => true, 'message' => 'Deleted']);
-                break;
-
-            default:
-                $this->json(['error' => 'Unknown action']);
-        }
-    }
-
-    // Helper to log activities
-    private function logActivity($action, $description)
-    {
-        try {
-            $pdo = Database::getInstance();
-            $stmt = $pdo->prepare("
-                INSERT INTO activity_logs (user_id, action, description, ip_address) 
-                VALUES (?, ?, ?, ?)
-            ");
-            $stmt->execute([
-                Auth::id(),
-                $action,
-                $description,
-                $_SERVER['REMOTE_ADDR'] ?? null
-            ]);
-        } catch (Exception $e) {
-            error_log("Error logging activity: " . $e->getMessage());
-        }
+        $id = validateId($id, 'control/webhooks');
+        Database::getInstance()->prepare(
+            "DELETE FROM webhook_endpoints WHERE id = :id AND organization_id = :o"
+        )->execute(['id' => $id, 'o' => $_SESSION['organization_id'] ?? 0]);
+        Audit::log('Webhook endpoint deleted', "Endpoint #$id");
+        $this->redirect('control/webhooks');
     }
 }

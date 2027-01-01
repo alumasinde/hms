@@ -1,17 +1,13 @@
 <?php
 // controllers/DashboardController.php
 
-use FFI\Exception;
-
 class DashboardController extends Controller
 {
     // Middleware is declared first
     public function middleware()
     {
         return [
-            'index' => ['__auth'],
-            'stats' => ['perm:view_reports'],
-            'reports' => ['perm:view_reports']
+            'index' => ['__auth']
         ];
     }
 
@@ -153,12 +149,6 @@ class DashboardController extends Controller
         $stmt->execute(['o' => $orgId]);
         $row = $stmt->fetch();
         return $row ? $row->name : '';
-    }
-
-    public function stats()
-    {
-        // Only Admin can access this
-        $this->view('dashboard.stats');
     }
 
     private function calculateWeeklyAverage()

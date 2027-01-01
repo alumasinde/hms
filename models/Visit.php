@@ -16,7 +16,7 @@ class Visit extends Model
                 (:patient_id, :doctor_id, :department_id, :visit_type, :complaint, :diagnosis, :notes, :status, :visit_date)";
 
         $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([
+        $ok = $stmt->execute([
             'patient_id' => $data['patient_id'],
             'doctor_id' => $data['doctor_id'],
             'department_id' => $data['department_id'] ?? null,
@@ -27,6 +27,7 @@ class Visit extends Model
             'status' => $data['status'] ?? 'waiting',
             'visit_date' => $data['visit_date'] ?? date('Y-m-d H:i:s')
         ]);
+        return $ok ? (int)$this->pdo->lastInsertId() : false;
     }
 
     /**

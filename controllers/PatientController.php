@@ -13,7 +13,7 @@ class PatientController extends Controller
     /**
      * Fetch all patients from the database
      */
-    public function all()
+    private function all()
     {
         return $this->patientModel->all();
     }
@@ -281,6 +281,7 @@ class PatientController extends Controller
         $patient->documents = $this->patientModel->getDocuments($id);
         $patient->insurance = (new PatientInsurance())->getByPatient($id);
 
+        Audit::log('patient.record_viewed', 'Patient #' . $id . ' (' . $patient->name . ')');
         $this->view('patients.view', ['patient' => $patient]);
     }
 
@@ -421,6 +422,24 @@ class PatientController extends Controller
             return;
         }
 
+        // Verify the real content type, not just the file extension
+        if (function_exists('finfo_open')) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = finfo_file($finfo, $file['tmp_name']);
+            finfo_close($finfo);
+            $allowedMime = [
+                'pdf'  => ['application/pdf'],
+                'jpg'  => ['image/jpeg'],
+                'jpeg' => ['image/jpeg'],
+                'png'  => ['image/png']
+            ];
+            if (!in_array($mime, $allowedMime[$ext] ?? [], true)) {
+                Session::flash('error', 'File content does not match its extension');
+                $this->redirect('patient/views/' . $patientId);
+                return;
+            }
+        }
+
         $dir = STORAGE_PATH . 'documents' . DS . $patientId;
         if (!is_dir($dir)) mkdir($dir, 0755, true);
 
@@ -463,6 +482,7 @@ class PatientController extends Controller
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'][$ext] ?? 'application/octet-stream';
 
+        Audit::log('patient.document_served', 'Doc #' . $doc->id . ' for patient #' . $doc->patient_id);
         header('Content-Type: ' . $mime);
         header('Content-Disposition: inline; filename="' . basename($doc->title) . '.' . $ext . '"');
         readfile($path);
@@ -555,6 +575,7 @@ class PatientController extends Controller
         }
 
         if ($this->patientModel->update($id, $data)) {
+            Audit::log('patient.updated', 'Patient #' . $id . ' (' . $data['name'] . ')');
             Session::flash('success', 'Patient details updated');
         } else {
             Session::flash('error', 'An error occurred while updating');

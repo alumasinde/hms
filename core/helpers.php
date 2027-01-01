@@ -73,13 +73,49 @@ function has_flash($key)
 
 
 
-// Pseudo-random number helper
+// Cryptographically secure random integer helper
 function safe_random($min, $max)
 {
-    // Use the timestamp to generate a pseudo-random number
-    $range = $max - $min;
-    $rand = (int)(microtime(true) * 1000) % ($range + 1);
-    return $min + $rand;
+    return random_int($min, $max);
+}
+
+/**
+ * Facility setting from the `settings` table, or $default when unset.
+ * Works in both web and CLI contexts.
+ */
+function setting($key, $default = null)
+{
+    static $cache = null;
+    if ($cache === null) {
+        $cache = [];
+        try {
+            $pdo = Database::getInstance();
+            foreach ($pdo->query("SELECT key_name, value FROM settings")->fetchAll() as $r) {
+                $cache[$r->key_name] = $r->value;
+            }
+        } catch (Throwable $e) {
+            $cache = [];
+        }
+    }
+    return $cache[$key] ?? $default;
+}
+
+/**
+ * Return the request body as an array: $_POST for form submissions,
+ * decoded JSON when Content-Type is application/json.
+ */
+function request_body()
+{
+    if (!empty($_POST)) {
+        return $_POST;
+    }
+    $type = $_SERVER['CONTENT_TYPE'] ?? '';
+    if (stripos($type, 'application/json') !== false) {
+        $raw = file_get_contents('php://input');
+        $data = json_decode($raw, true);
+        return is_array($data) ? $data : [];
+    }
+    return $_POST;
 }
 
 

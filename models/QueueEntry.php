@@ -159,7 +159,7 @@ class QueueEntry extends Model
         if (!$departmentId) $departmentId = $visit->department_id ?: 1;
 
         $date = date('Y-m-d');
-        return $this->create([
+        $entryId = $this->create([
             'organization_id' => $orgId,
             'patient_id' => $visit->patient_id,
             'visit_id' => $visitId,
@@ -170,6 +170,13 @@ class QueueEntry extends Model
             'priority' => $priority,
             'status' => 'waiting'
         ]);
+
+        // Reaching billing auto-drafts an invoice from the visit's charges
+        if ($entryId && $toStage === 'billing') {
+            ChargeCapture::draftForVisit($visitId, $orgId, $active ? $active->called_by : null);
+        }
+
+        return $entryId;
     }
 
     /**

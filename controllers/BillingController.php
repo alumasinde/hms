@@ -160,6 +160,7 @@ class BillingController extends Controller
             }
 
             $pdo->commit();
+            Audit::log('invoice.created', "Invoice $invoiceNo for patient #{$patientId}");
             Session::flash('success', "Invoice $invoiceNo created");
             $this->redirect('billing/views/' . $invoiceId);
         } catch (Exception $e) {
@@ -256,6 +257,12 @@ class BillingController extends Controller
             }
 
             $pdo->commit();
+            Audit::log('payment.recorded', "Receipt $receiptNo, {$method} {$amount} on invoice #{$id}");
+            Webhook::dispatch($orgId, 'payment.recorded', [
+                'payment_id' => $paymentId, 'receipt_no' => $receiptNo,
+                'invoice_id' => (int)$id, 'method' => $method, 'amount' => $amount,
+                'patient_id' => (int)$invoice->patient_id,
+            ]);
             Session::flash('success', "Payment recorded: receipt $receiptNo");
         } catch (Exception $e) {
             $pdo->rollBack();
@@ -312,6 +319,7 @@ class BillingController extends Controller
         }
 
         $this->invoiceModel->update($id, ['status' => 'cancelled']);
+        Audit::log('invoice.cancelled', "Invoice #{$id}");
         Session::flash('success', 'Invoice cancelled');
         $this->redirect('billing/list');
     }

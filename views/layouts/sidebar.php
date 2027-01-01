@@ -35,6 +35,8 @@ $navGroups = [
         'icon'  => 'fa-briefcase-medical',
         'links' => [
             ['perm' => 'manage_lab',          'url' => 'lab/list',            'icon' => 'fa-flask',        'label' => 'Laboratory'],
+            ['perm' => 'manage_imaging',      'url' => 'radiology/list',      'icon' => 'fa-x-ray',        'label' => 'Radiology'],
+            ['perm' => 'manage_ipd',          'url' => 'ward/board',          'icon' => 'fa-bed',          'label' => 'Wards & beds'],
             ['perm' => 'create_prescription', 'url' => 'prescription/create', 'icon' => 'fa-prescription', 'label' => 'New Prescription'],
             ['perm' => 'view_prescription',   'url' => 'prescription/list',   'icon' => 'fa-list',         'label' => 'Prescriptions'],
         ],
@@ -46,6 +48,7 @@ $navGroups = [
             ['perm' => 'dispense_medication',                     'url' => 'pharmacy/queue', 'icon' => 'fa-clock',                 'label' => 'Dispensing Queue'],
             ['perm' => 'manage_medicines',                        'url' => 'medicine/list',  'icon' => 'fa-pills',                 'label' => 'Medicines'],
             ['perm' => ['manage_medicines', 'manage_inventory'],  'url' => 'medicine/alerts','icon' => 'fa-exclamation-triangle',  'label' => 'Stock Alerts'],
+            ['perm' => 'manage_procurement',                      'url' => 'procurement/orders','icon' => 'fa-truck',               'label' => 'Procurement'],
         ],
     ],
     [
@@ -54,6 +57,7 @@ $navGroups = [
         'links' => [
             ['perm' => 'manage_billing',   'url' => 'billing/list',     'icon' => 'fa-file-invoice-dollar', 'label' => 'Billing'],
             ['perm' => 'manage_insurance', 'url' => 'insurance/claims', 'icon' => 'fa-shield-alt',          'label' => 'Insurance & Claims'],
+            ['perm' => 'view_reports',     'url' => 'report/finance',   'icon' => 'fa-chart-line',          'label' => 'Finance report'],
         ],
     ],
     [
@@ -62,6 +66,10 @@ $navGroups = [
         'links' => [
             ['perm' => 'manage_users',     'url' => 'control/staff',       'icon' => 'fa-users-cog',   'label' => 'Staff & accounts'],
             ['perm' => 'manage_users',     'url' => 'control/roles',       'icon' => 'fa-user-tag',    'label' => 'Roles & permissions'],
+            ['perm' => 'manage_users',     'url' => 'control/departments', 'icon' => 'fa-building',    'label' => 'Departments'],
+            ['perm' => 'manage_users',     'url' => 'control/settings',    'icon' => 'fa-sliders-h',   'label' => 'Facility settings'],
+            ['perm' => 'manage_api_tokens','url' => 'control/apiTokens',   'icon' => 'fa-key',         'label' => 'API tokens'],
+            ['perm' => 'manage_webhooks',  'url' => 'control/webhooks',    'icon' => 'fa-plug',        'label' => 'Webhooks'],
             ['perm' => 'manage_users',     'url' => 'control/activityLog', 'icon' => 'fa-history',     'label' => 'Activity log'],
             ['perm' => 'manage_settings',  'url' => 'billing/services',    'icon' => 'fa-list-alt',    'label' => 'Service price list'],
             ['perm' => 'manage_insurance', 'url' => 'insurance/insurers',  'icon' => 'fa-hospital-alt','label' => 'Insurers'],
@@ -130,6 +138,18 @@ $navGroups = [
                 </li>
             <?php endif; ?>
 
+            <li>
+                <a href="<?php echo BASE_URL; ?>notify/list" class="<?php echo navIsActive($currentRoute, 'notify/list') ? 'active' : ''; ?>">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                </a>
+            </li>
+            <li>
+                <a href="<?php echo BASE_URL; ?>control/changePassword">
+                    <i class="fas fa-key"></i>
+                    <span>My password</span>
+                </a>
+            </li>
             <li>
                 <a href="<?php echo BASE_URL; ?>auth/logout">
                     <i class="fas fa-sign-out-alt"></i>

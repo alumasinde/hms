@@ -291,7 +291,55 @@ class InsuranceController extends Controller
             $data['response_notes'] = trim($_POST['response_notes']);
         }
 
-        $this->claimModel->update($id, $data);
+        $orgId = $_SESSION['organization_id'];
+
+        // Paying a claim settles its invoice via an insurance payment
+        if ($action === 'pay' && $claim->invoice_id) {
+            $pdo = Database::getInstance();
+            try {
+                $pdo->beginTransaction();
+                $this->claimModel->update($id, $data);
+
+                $invoice = (new Invoice())->find($claim->invoice_id);
+                $amount = min((float)$data['amount_approved'], (float)$invoice->balance);
+                if ($invoice && $amount > 0.001
+                    && !in_array($invoice->status, ['paid', 'cancelled', 'waived'], true)) {
+                    $receiptNo = (new DocumentCounter())->next('receipt', $orgId);
+                    $paymentId = (new Payment())->create([
+                        'organization_id' => $orgId,
+                        'receipt_no' => $receiptNo,
+                        'payer_type' => 'insurer',
+                        'patient_id' => $invoice->patient_id,
+                        'method' => 'insurance',
+                        'amount' => $amount,
+                        'transaction_code' => $claim->claim_no,
+                        'paid_at' => date('Y-m-d H:i:s'),
+                        'received_by' => Auth::id(),
+                        'notes' => 'Claim ' . $claim->claim_no,
+                    ]);
+                    $pdo->prepare(
+                        "INSERT INTO payment_allocations (payment_id, invoice_id, amount)
+                         VALUES (:p, :i, :a)"
+                    )->execute(['p' => $paymentId, 'i' => $claim->invoice_id, 'a' => $amount]);
+                    (new Invoice())->refreshTotals($claim->invoice_id);
+                }
+                $pdo->commit();
+            } catch (Exception $e) {
+                $pdo->rollBack();
+                error_log('Claim payment error: ' . $e->getMessage());
+                Session::flash('error', 'Claim updated but the payment could not be recorded');
+                $this->redirect('insurance/claimView/' . $id);
+                return;
+            }
+        } else {
+            $this->claimModel->update($id, $data);
+        }
+
+        Audit::log('claim.' . $action, "Claim #{$id} ({$claim->claim_no})");
+        Webhook::dispatch($orgId, 'claim.status_changed', [
+            'claim_id' => (int)$id, 'claim_no' => $claim->claim_no,
+            'status' => $data['status'], 'amount_approved' => $data['amount_approved'] ?? null,
+        ]);
         Session::flash('success', 'Claim updated');
         $this->redirect('insurance/claimView/' . $id);
     }

@@ -27,20 +27,29 @@ class AuthController extends Controller
                 return;
             }
 
-            $email = $_POST['email'] ?? '';
+            $email = trim($_POST['email'] ?? '');
             $password = $_POST['password'] ?? '';
 
-            $email_safe = htmlspecialchars(trim($email));
-            $password_safe = htmlspecialchars(trim($password));
-
-            if (empty($email_safe) || empty($password_safe)) {
+            if (empty($email) || empty($password)) {
                 $this->view('auth.login', ['error' => 'Email and password are required']);
                 return;
             }
 
-            if (Auth::attempt($email_safe, $password_safe)) {
+            $lockSeconds = Auth::lockoutSeconds($email);
+            if ($lockSeconds > 0) {
+                $minutes = (int)ceil($lockSeconds / 60);
+                $this->view('auth.login', [
+                    'error' => "Too many failed attempts. Try again in {$minutes} minute(s)."
+                ]);
+                return;
+            }
+
+            if (Auth::attempt($email, $password)) {
+                Auth::recordLoginAttempt($email, true);
+                Auth::clearLoginAttempts($email);
                 $this->redirect('dashboard');
             } else {
+                Auth::recordLoginAttempt($email, false);
                 $this->view('auth.login', ['error' => 'Invalid login credentials']);
             }
         } else {

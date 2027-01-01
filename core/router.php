@@ -17,8 +17,10 @@ class Router
     private function parseUrl()
     {
         if (isset($_GET['url'])) {
-            // Sanitize the URL to prevent attacks
-            return explode('/', filter_var(rtrim($_GET['url'], '/'), FILTER_SANITIZE_URL));
+            // Strip everything except path-safe characters
+            $raw = rtrim($_GET['url'], '/');
+            $raw = preg_replace('/[^a-zA-Z0-9\/_\-\.\?=&%]/', '', $raw);
+            return explode('/', $raw);
         }
         return ['Dashboard'];
     }
@@ -47,7 +49,7 @@ class Router
             $this->notFound();
         }
 
-        
+
         require_once $controllerFile;
 
 
@@ -59,10 +61,15 @@ class Router
         $this->controller = new $this->controller();
 
 
-        // Resolve the method
+        // Resolve the method. Reject anything that is not a real action:
+        // magic/private internals and inherited plumbing are not routable.
         if (!empty($this->url) && isset($this->url[1])) {
             $methodName = $this->url[1];
-            if (method_exists($this->controller, $methodName)) {
+            if (
+                method_exists($this->controller, $methodName)
+                && strpos($methodName, '_') !== 0
+                && !in_array($methodName, ['middleware', 'view', 'json', 'redirect', 'isAjax'], true)
+            ) {
                 $this->method = $methodName;
                 unset($this->url[1]);
             }
@@ -70,27 +77,42 @@ class Router
 
         // Resolve the parameters
         $this->params = !empty($this->url) ? array_values($this->url) : [];
-        
 
-        if (method_exists($this->controller, 'middleware')) {
-            $middleware = $this->controller->middleware();
-         
 
-            if (isset($middleware[$this->method])) {
-                $requiredRoles = $middleware[$this->method];
-                if (!is_array($requiredRoles)) {
-                    die('Error');
-                }
-                if (!empty($requiredRoles) ) {
-                    Middleware::requir_Any_role($requiredRoles);
-                }
+        // Access control is deny-by-default: a public method is only
+        // reachable when the controller's middleware() map names it.
+        //   'action' => []            -> public (no login required)
+        //   'action' => [rules...]    -> roles / 'perm:key' / '__auth'
+        $middleware = $this->controller->middleware();
+
+        if (!array_key_exists($this->method, $middleware)) {
+            if ($this->ajaxRequest()) {
+                http_response_code(403);
+                header('Content-Type: application/json');
+                echo json_encode(['error' => true, 'message' => 'Access denied']);
+                exit;
             }
+            Middleware::deny('This action is not available');
+        }
+
+        $requiredRoles = $middleware[$this->method];
+        if (!is_array($requiredRoles)) {
+            Middleware::deny('Permissions error');
+        }
+        if (!empty($requiredRoles)) {
+            Middleware::requir_Any_role($requiredRoles);
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Middleware::requireCsrfToken();
         }
         call_user_func_array([$this->controller, $this->method], $this->params);
+    }
+
+    private function ajaxRequest()
+    {
+        return !empty($_SERVER['HTTP_X_REQUESTED_WITH'])
+            && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
     }
 
     private function notFound()

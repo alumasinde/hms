@@ -152,10 +152,22 @@ class QueueController extends Controller
     }
 
     /**
+     * Mutating actions must arrive via POST (CSRF-protected);
+     * anything else is bounced back to the board.
+     */
+    private function postOnly()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('queue/board');
+        }
+    }
+
+    /**
      * Call the next waiting patient at a stage in one click
      */
     public function callNext($stage)
     {
+        $this->postOnly();
         if (!in_array($stage, self::STAGE_ORDER, true) || !$this->canManageStage($stage)) {
             Session::flash('error', 'You do not manage this queue stage');
             $this->redirect('queue/board');
@@ -182,6 +194,7 @@ class QueueController extends Controller
      */
     public function open($id)
     {
+        $this->postOnly();
         $entry = $this->entryForAction($id);
         if (!$entry) return;
 
@@ -251,6 +264,7 @@ class QueueController extends Controller
      */
     public function call($id)
     {
+        $this->postOnly();
         $entry = $this->entryForAction($id);
         if (!$entry) return;
         $this->queueModel->setStatus($entry->id, 'called', [
@@ -266,6 +280,7 @@ class QueueController extends Controller
      */
     public function start($id)
     {
+        $this->postOnly();
         $entry = $this->entryForAction($id);
         if (!$entry) return;
         $this->queueModel->setStatus($entry->id, 'in-progress', [
@@ -280,6 +295,7 @@ class QueueController extends Controller
      */
     public function complete($id)
     {
+        $this->postOnly();
         $entry = $this->entryForAction($id);
         if (!$entry) return;
 
@@ -301,6 +317,7 @@ class QueueController extends Controller
      */
     public function transfer($id)
     {
+        $this->postOnly();
         $entry = $this->entryForAction($id);
         if (!$entry) return;
         $id = $entry->id;
@@ -326,6 +343,7 @@ class QueueController extends Controller
      */
     public function skip($id)
     {
+        $this->postOnly();
         $entry = $this->entryForAction($id);
         if (!$entry) return;
         $this->queueModel->setStatus($entry->id, 'skipped');
@@ -337,6 +355,7 @@ class QueueController extends Controller
      */
     public function recall($id)
     {
+        $this->postOnly();
         $entry = $this->entryForAction($id);
         if (!$entry) return;
         $this->queueModel->setStatus($entry->id, 'waiting', [

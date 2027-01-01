@@ -240,9 +240,18 @@ class LabController extends Controller
             'verified_at' => date('Y-m-d H:i:s')
         ]);
         $this->requestModel->refreshStatus($item->request_id);
+        Audit::log('lab.result_verified', "Lab item #{$itemId} on request #{$item->request_id}");
 
         // All items verified: send the patient back to the doctor
         $request = $this->requestModel->find($item->request_id);
+        if ($request && $request->status === 'verified') {
+            Notify::send($_SESSION['organization_id'], 'Lab results verified',
+                'Results ready for ' . ($request->request_no ?? 'a request'),
+                ['user_id' => $request->doctor_id, 'type' => 'info', 'link' => 'lab/views/' . $request->id]);
+            Webhook::dispatch($_SESSION['organization_id'], 'lab.request.verified',
+                ['request_id' => $request->id, 'request_no' => $request->request_no,
+                 'patient_id' => $request->patient_id]);
+        }
         if ($request && $request->status === 'verified' && $request->visit_id) {
             $queue = new QueueEntry();
             $queue->advance($request->visit_id, 'consultation', $_SESSION['organization_id'],

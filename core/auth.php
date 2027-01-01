@@ -2,6 +2,7 @@
 class Auth
 {
     //private static $user = null;
+    private static $permSet = null;
 
     public static function attempt($email, $password)
     {
@@ -13,12 +14,6 @@ class Auth
         $stmt = $pdo->prepare("SELECT *FROM users WHERE email=:email AND is_active = 1");
         $stmt->execute([':email' => $email]);
         $user = $stmt->fetch();
-
-
-
-        if (!$user) {
-            error_log($email);
-        }
 
 
 
@@ -46,6 +41,69 @@ class Auth
         }
 
         return false;
+    }
+
+    /**
+     * Record a login outcome for rate limiting (failures only matter,
+     * successes are recorded to reset the window).
+     */
+    public static function recordLoginAttempt($email, $success)
+    {
+        try {
+            $pdo = Database::getInstance();
+            $pdo->prepare(
+                "INSERT INTO login_attempts (email, ip_address, success, attempted_at)
+                 VALUES (:e, :ip, :s, NOW())"
+            )->execute([
+                'e' => substr($email, 0, 150),
+                'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+                's' => $success ? 1 : 0
+            ]);
+        } catch (Exception $e) {
+            error_log('login_attempts write failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Has this email/IP exceeded the failure budget in the lockout window?
+     * Returns the number of seconds until the lock expires, or 0.
+     */
+    public static function lockoutSeconds($email)
+    {
+        try {
+            $pdo = Database::getInstance();
+            $stmt = $pdo->prepare(
+                "SELECT COUNT(*) AS fails, MAX(attempted_at) AS last_fail
+                 FROM login_attempts
+                 WHERE email = :e AND ip_address = :ip AND success = 0
+                   AND attempted_at > DATE_SUB(NOW(), INTERVAL :t SECOND)"
+            );
+            $stmt->execute([
+                'e' => substr($email, 0, 150),
+                'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+                't' => LOGIN_TIMEOUT
+            ]);
+            $row = $stmt->fetch();
+            if ($row && (int)$row->fails >= MAX_LOGIN_ATTEMPTS) {
+                $elapsed = time() - strtotime($row->last_fail);
+                return max(1, LOGIN_TIMEOUT - $elapsed);
+            }
+        } catch (Exception $e) {
+            error_log('lockout check failed: ' . $e->getMessage());
+        }
+        return 0;
+    }
+
+    /** Clear recorded failures for an identity after a successful login. */
+    public static function clearLoginAttempts($email)
+    {
+        try {
+            $pdo = Database::getInstance();
+            $pdo->prepare("DELETE FROM login_attempts WHERE email = :e")
+                ->execute(['e' => substr($email, 0, 150)]);
+        } catch (Exception $e) {
+            error_log('login_attempts cleanup failed: ' . $e->getMessage());
+        }
     }
 
     public static function logout()
@@ -136,18 +194,38 @@ class Auth
             return true;
         }
 
-        $pdo = Database::getInstance();
-        $stmt = $pdo->prepare("
-            SELECT COUNT(*) as count
-            FROM user_roles ur
-            JOIN role_permissions rp ON ur.role_id = rp.role_id
-            JOIN permissions p ON rp.permission_id = p.id
-            WHERE ur.user_id = ? AND p.key_name = ?
-        ");
-        $stmt->execute([$_SESSION['user_id'], $permission]);
-        $result = $stmt->fetch();
+        return isset(self::permissions()[$permission]);
+    }
 
-        return $result->count > 0;
+    /**
+     * The user's full permission set as a keyed map, loaded once per
+     * request (previously one query per check - ~15+ queries per page).
+     * Admins get every defined permission.
+     */
+    public static function permissions()
+    {
+        if (self::$permSet === null) {
+            self::$permSet = [];
+            $pdo = Database::getInstance();
+            if (self::check() && self::has_role(ROLE_ADMIN)) {
+                foreach ($pdo->query("SELECT key_name FROM permissions")->fetchAll(PDO::FETCH_COLUMN) as $key) {
+                    self::$permSet[$key] = true;
+                }
+            } else {
+                $stmt = $pdo->prepare("
+                    SELECT p.key_name
+                    FROM user_roles ur
+                    JOIN role_permissions rp ON ur.role_id = rp.role_id
+                    JOIN permissions p ON rp.permission_id = p.id
+                    WHERE ur.user_id = ?
+                ");
+                $stmt->execute([$_SESSION['user_id'] ?? 0]);
+                foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $key) {
+                    self::$permSet[$key] = true;
+                }
+            }
+        }
+        return self::$permSet;
     }
 
 

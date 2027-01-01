@@ -38,9 +38,24 @@ class Controller
 
     protected function redirect($url)
     {
-        error_log($url);
         header('Location:' . BASE_URL . $url);
         exit;
+    }
+
+    /**
+     * Standard success envelope for JSON actions
+     */
+    protected function jsonOk($data = [], $statuscode = 200)
+    {
+        $this->json(array_merge(['success' => true], $data), $statuscode);
+    }
+
+    /**
+     * Standard error envelope for JSON actions
+     */
+    protected function jsonError($message, $statuscode = 400)
+    {
+        $this->json(['success' => false, 'error' => $message], $statuscode);
     }
 
     protected function isAjax()

@@ -169,6 +169,11 @@ class VisitController extends Controller
         $id = $_POST['id'] ?? 0;
         $status = $_POST['status'] ?? '';
 
+        if (!in_array($status, ['waiting', 'in-progress', 'completed', 'cancelled'], true)) {
+            $this->json(['error' => 'Invalid status'], 400);
+            return;
+        }
+
         if ($this->visitModel->updateStatus($id, $status)) {
             $this->json(['success' => true, 'message' => 'Status updated']);
         } else {

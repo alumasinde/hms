@@ -5,7 +5,7 @@ define('DS', DIRECTORY_SEPARATOR);
 define('ROOT_PATH', __DIR__ . DS);
 
 // Load environment variables from .env first
-require_once ROOT_PATH . 'core' . DS . 'env.php';
+require_once ROOT_PATH . 'core' . DS . 'Env.php';
 Env::load(ROOT_PATH . '.env');
 
 
@@ -42,7 +42,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 
 spl_autoload_register(function ($class) {
-    $direc = ['core', 'controllers', 'models'];
+    $direc = ['core', 'controllers', 'models', 'controllers' . DS . 'api'];
     foreach ($direc as $dir) {
         $file = ROOT_PATH . $dir . DS . $class . '.php';
         if (file_exists($file)) {
@@ -55,15 +55,30 @@ spl_autoload_register(function ($class) {
 
 try {
 
+    $url = trim($_GET['url'] ?? '', '/');
+    $segments = $url === '' ? [] : explode('/', $url);
+
+    // Versioned REST API: /api/v1/* is handled statelessly with
+    // Bearer-token auth, outside the session/CSRF web pipeline.
+    if (strtolower($segments[0] ?? '') === 'api' && strtolower($segments[1] ?? '') === 'v1') {
+        ApiRouter::dispatch($segments);
+        exit;
+    }
+
     $router = new Router();
-
-    $url = $_GET['url'] ?? '';
-
     $router->dispatch($url);
-} catch (Exception $e) {
-    error_log($e->getMessage());
+} catch (Throwable $e) {
+    error_log($e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    if (APP_DEBUG) {
+        echo '<pre>' . htmlspecialchars($e->getMessage() . "\n" . $e->getTraceAsString()) . '</pre>';
+    } elseif (file_exists(VIEWS_PATH . 'errors/500.php')) {
+        require VIEWS_PATH . 'errors/500.php';
+    } else {
+        echo '<h1>500 - Something went wrong</h1>';
+    }
 }
-
-$title = "Index";
 
 ?>

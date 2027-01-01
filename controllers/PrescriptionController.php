@@ -20,7 +20,7 @@ class PrescriptionController extends Controller
             'list' => ['perm:view_prescription'],
             'create' => ['perm:create_prescription'],
             'store' => ['perm:create_prescription'],
-            'view' => ['perm:view_prescription'],
+            'views' => ['perm:view_prescription'],
             'print' => ['perm:view_prescription']
         ];
     }

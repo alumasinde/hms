@@ -74,9 +74,9 @@ class Model
         $sql = "SELECT * FROM {$this->table} WHERE ";
         $where = [];
         foreach ($condition as $column => $value) {
-            $where[] = "$column =: $column";
+            $where[] = "$column = :$column";
         }
-        $sql .= implode('AND', $where);
+        $sql .= implode(' AND ', $where);
 
         $stmt = $this->pdo->prepare($sql);
 
@@ -92,9 +92,9 @@ class Model
         $sql = "SELECT * FROM {$this->table} WHERE ";
         $where = [];
         foreach ($condition as $column => $value) {
-            $where[] = "$column =: $column";
+            $where[] = "$column = :$column";
         }
-        $sql .= implode('AND', $where) . "LIMIT 1";
+        $sql .= implode(' AND ', $where) . " LIMIT 1";
 
         $stmt = $this->pdo->prepare($sql);
 

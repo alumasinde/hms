@@ -1,11 +1,10 @@
-
 Options -Indexes
 Options +FollowSymLinks
 
 RewriteEngine On
 
 # Block direct access to sensitive directories
-RewriteRule ^(config|core|controllers|models|storage|vendor|database)/ - [F,L]
+RewriteRule ^(config|core|controllers|models|storage|vendor|database|api)/ - [F,L]
 
 # If the file or directory does not actually exist
 RewriteCond %{REQUEST_FILENAME} !-f
@@ -19,16 +18,15 @@ Deny from all
 
 # Route to the front controller
 RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
-RewriteCond %{REQUEST_FILENAME} !-f 
-RewriteCond %{REQUEST_FILENAME} !-d
 
 
 # Additional security headers
 <IfModule mod_headers.c>
 Header set X-XSS-Protection "1;mode=block"
 Header set X-Frame-Options "SAMEORIGIN"
-Header set X-Content-Type-Protection "nosniff"
+Header set X-Content-Type-Options "nosniff"
 Header set Referrer-Policy "strict-origin-when-cross-origin"
+Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </IfModule>
 
 
@@ -36,5 +34,3 @@ Header set Referrer-Policy "strict-origin-when-cross-origin"
 <IfModule mode_deflate.c>
 AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json
 </IfModule>
-
-Header always append X-Frame-Options "DENY"

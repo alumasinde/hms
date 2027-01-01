@@ -25,7 +25,7 @@ define('DS', DIRECTORY_SEPARATOR);
 define('ROOT_PATH', dirname(__DIR__) . DS);
 define('MIGRATIONS_PATH', ROOT_PATH . 'database' . DS . 'migrations' . DS);
 
-require_once ROOT_PATH . 'core' . DS . 'env.php';
+require_once ROOT_PATH . 'core' . DS . 'Env.php';
 Env::load(ROOT_PATH . '.env');
 
 class Migrator

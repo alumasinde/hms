@@ -120,14 +120,66 @@ GROUP BY m.id
     }
 
     /**
-     * Deduct stock (dispense)
+     * FEFO batches: remaining stock per expiry date, earliest first.
+     * Outbound removals are allocated to the earliest expiries (the same
+     * rule dispensing uses), giving each inbound batch its balance.
+     */
+    public function fefoBatches($medicineId)
+    {
+        $adds = $this->pdo->prepare(
+            "SELECT expiry_date, SUM(quantity) AS qty FROM inventory_transactions
+             WHERE medicine_id = :m AND type = 'add'
+             GROUP BY expiry_date ORDER BY expiry_date IS NULL, expiry_date ASC"
+        );
+        $adds->execute(['m' => $medicineId]);
+
+        $removes = $this->pdo->prepare(
+            "SELECT COALESCE(SUM(quantity),0) AS qty FROM inventory_transactions
+             WHERE medicine_id = :m AND type = 'remove' AND batch_expiry IS NULL"
+        );
+        $removes->execute(['m' => $medicineId]);
+        $unallocated = (float)$removes->fetch()->qty;
+
+        // Removals that already carry a batch tag reduce that batch directly
+        $tagged = $this->pdo->prepare(
+            "SELECT batch_expiry, SUM(quantity) AS qty FROM inventory_transactions
+             WHERE medicine_id = :m AND type = 'remove' AND batch_expiry IS NOT NULL
+             GROUP BY batch_expiry"
+        );
+        $tagged->execute(['m' => $medicineId]);
+        $taggedOut = [];
+        foreach ($tagged->fetchAll() as $t) {
+            $taggedOut[$t->batch_expiry] = (float)$t->qty;
+        }
+
+        $batches = [];
+        foreach ($adds->fetchAll() as $a) {
+            $expiry = $a->expiry_date;
+            $remaining = (float)$a->qty - ($taggedOut[$expiry] ?? 0);
+            // FIFO-allocate untagged removals to earliest batches
+            $take = min($remaining, $unallocated);
+            $remaining -= $take;
+            $unallocated -= $take;
+            if ($remaining > 0.0001) {
+                $batches[] = ['expiry_date' => $expiry, 'remaining' => $remaining];
+            }
+        }
+        return $batches;
+    }
+
+    /**
+     * Deduct stock (dispense), tagging the row with the earliest-expiring
+     * batch that still has stock (first-expiry-first-out).
      */
     public function deductStock($medicineId, $quantity, $referenceId, $referenceType, $userId)
     {
+        $batches = $this->fefoBatches($medicineId);
+        $batch = $batches[0]['expiry_date'] ?? null;
+
         $stmt = $this->pdo->prepare("
             INSERT INTO inventory_transactions 
-            (medicine_id, user_id, type, quantity, reference_id, reference_type, created_at) 
-            VALUES (:medicine_id, :user_id, 'remove', :quantity, :reference_id, :reference_type, NOW())
+            (medicine_id, user_id, type, quantity, reference_id, reference_type, batch_expiry, created_at) 
+            VALUES (:medicine_id, :user_id, 'remove', :quantity, :reference_id, :reference_type, :batch_expiry, NOW())
         ");
 
         return $stmt->execute([
@@ -135,7 +187,8 @@ GROUP BY m.id
             'user_id' => $userId,
             'quantity' => $quantity,
             'reference_id' => $referenceId,
-            'reference_type' => $referenceType
+            'reference_type' => $referenceType,
+            'batch_expiry' => $batch
         ]);
     }
 
