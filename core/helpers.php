@@ -1,6 +1,11 @@
 <?php
 // core/helpers.php
 
+function e($value)
+{
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+}
+
 function time_elapsed_string($datetime, $full = false)
 {
     if (empty($datetime)) {
